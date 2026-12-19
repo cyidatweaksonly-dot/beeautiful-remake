@@ -39,25 +39,49 @@ GameController) should work without a config file.
 ## Tech
 
 **Godot 4.8**, orthographic-3D view ("faux 3D": real geometry, no perspective
-distortion). See `docs/DESIGN.md`.
+distortion). See [design notes](docs/DESIGN.md) for how the original played
+and where the remake differs.
 
 ## Running
 
 1. Install Godot 4.8 (standard build).
-2. Open `project.godot` in the editor.
+2. Open `project.godot` in the editor, or run `godot --editor --path .` from this directory.
 3. Press **F5** (Play).
 
-## Controls
+## What works in the scaffold
 
-| Action | Keyboard | Gamepad |
-|---|---|---|
-| Move | WASD / arrows | Left stick or D-pad |
-| Sting | Space | A |
-| Shield | Shift | B |
-| Pause | Esc | Start |
+Move the bee with WASD, arrows or the left stick. Hold Space or A
+to fire in the last movement direction. Tap Shift or B to preview the shield
+for three seconds. [Input setup](scripts/input_setup.gd) registers the bindings
+at startup. D-pad movement and pause are still pending.
 
-Gamepad bindings are registered at startup by `scripts/input_setup.gd` — plug in
-any XInput/SDL controller Godot can see and it works with no configuration.
+## 3D models
+
+![Player bee, yellow and red bees, small and large beetles, and Satanbug in the Godot preview](docs/models.png)
+
+**F6 runs the active scene tab.** Stop any running scene with **F8**, then
+double-click [model_preview.tscn](model_preview.tscn) in Godot's **FileSystem**
+panel. Check that `model_preview` is the active tab above the viewport and
+press **F6**. A single click in FileSystem only selects the file.
+
+After the editor has imported the models, you can also launch the viewer from
+the project directory with `godot --path . res://model_preview.tscn`.
+
+Click a model to inspect it, drag to rotate, use Left/Right
+to browse and press Esc to see the lineup again. Sizes are adjusted for display.
+Only the player appears in the main scene so far.
+
+Each [GLB](models/) faces +Z and includes vertex colors and a looping `Idle`
+clip. The files can be edited directly in a 3D editor. To rebuild them from
+the [Python source](tools/models/), run `python3 tools/models/build.py` from
+the project root. This overwrites all six GLBs, including any manual edits.
+
+### Finale preview
+
+Double-click [finale_preview.tscn](finale_preview.tscn) and press **F6** to
+fly the player between the two oversized Satanbugs. The bosses animate in
+place for this [size comparison](docs/finale.png). Their attacks and hit
+detection are still to come.
 
 ## Provenance
 

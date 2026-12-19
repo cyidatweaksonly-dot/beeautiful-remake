@@ -1,0 +1,128 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/model_preview.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://models/player_bee.glb" id="2_player"]
+[ext_resource type="PackedScene" path="res://models/yellow_bee.glb" id="3_yellow"]
+[ext_resource type="PackedScene" path="res://models/red_bee.glb" id="4_red"]
+[ext_resource type="PackedScene" path="res://models/small_beetle.glb" id="5_small"]
+[ext_resource type="PackedScene" path="res://models/large_beetle.glb" id="6_large"]
+[ext_resource type="PackedScene" path="res://models/satanbug.glb" id="7_boss"]
+
+[sub_resource type="Environment" id="studio"]
+background_mode = 1
+background_color = Color(0.76, 0.86, 0.94, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.84, 0.88, 1, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.6
+
+[sub_resource type="Gradient" id="backdrop_colors"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.49, 0.73, 0.86, 1, 0.85, 0.94, 0.96, 1, 0.7, 0.82, 0.91, 1)
+
+[sub_resource type="GradientTexture2D" id="backdrop_gradient"]
+gradient = SubResource("backdrop_colors")
+height = 512
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StandardMaterial3D" id="sky"]
+shading_mode = 0
+albedo_texture = SubResource("backdrop_gradient")
+
+[sub_resource type="QuadMesh" id="backdrop"]
+material = SubResource("sky")
+size = Vector2(1, 1)
+
+[sub_resource type="Gradient" id="shadow_colors"]
+offsets = PackedFloat32Array(0, 0.4, 0.75, 1)
+colors = PackedColorArray(0.035, 0.09, 0.22, 0.36, 0.035, 0.09, 0.22, 0.22, 0.035, 0.09, 0.22, 0.05, 0.035, 0.09, 0.22, 0)
+
+[sub_resource type="GradientTexture2D" id="shadow_gradient"]
+gradient = SubResource("shadow_colors")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="shadow_material"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("shadow_gradient")
+
+[sub_resource type="QuadMesh" id="shadow"]
+material = SubResource("shadow_material")
+size = Vector2(1, 0.135)
+
+[node name="ModelPreview" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 12, 9)
+rotation_degrees = Vector3(-53.1301, 0, 0)
+projection = 1
+size = 10.0
+environment = SubResource("studio")
+
+[node name="Backdrop" type="MeshInstance3D" parent="Camera3D"]
+position = Vector3(0, 0, -26)
+scale = Vector3(18, 10, 1)
+mesh = SubResource("backdrop")
+
+[node name="Shadow" type="MeshInstance3D" parent="Camera3D"]
+visible = false
+mesh = SubResource("shadow")
+
+[node name="Key" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-46, -43, 0)
+light_color = Color(1, 0.93, 0.84, 1)
+light_energy = 0.95
+light_specular = 0.51
+
+[node name="Rim" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(1, 148, 0)
+light_color = Color(0.48, 0.8, 1, 1)
+light_energy = 1.2
+light_specular = 0.64
+
+[node name="Models" type="Node3D" parent="."]
+
+[node name="Player Bee" parent="Models" instance=ExtResource("2_player")]
+position = Vector3(-5.81, 0, -0.51)
+rotation_degrees = Vector3(-9, 18, 0)
+scale = Vector3(3.24, 3.24, 3.24)
+
+[node name="Yellow Bee" parent="Models" instance=ExtResource("3_yellow")]
+position = Vector3(-1.75, 0, -2.67)
+rotation_degrees = Vector3(0, -8, 0)
+scale = Vector3(2.29, 2.29, 2.29)
+
+[node name="Red Bee" parent="Models" instance=ExtResource("4_red")]
+position = Vector3(1.03, 0, -2.67)
+rotation_degrees = Vector3(0, -12, 0)
+scale = Vector3(2.19, 2.19, 2.19)
+
+[node name="Small Beetle" parent="Models" instance=ExtResource("5_small")]
+position = Vector3(-1.75, 0, 1.68)
+rotation_degrees = Vector3(0, -8, 0)
+scale = Vector3(1.86, 1.86, 1.86)
+
+[node name="Large Beetle" parent="Models" instance=ExtResource("6_large")]
+position = Vector3(1.03, 0, 1.68)
+rotation_degrees = Vector3(0, -12, 0)
+scale = Vector3(1.5, 1.5, 1.5)
+
+[node name="Satanbug" parent="Models" instance=ExtResource("7_boss")]
+position = Vector3(5.62, 0, -0.59)
+rotation_degrees = Vector3(0, -9, 0)
+scale = Vector3(0.94, 0.94, 0.94)
+
+[node name="Hint" type="Label" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.119, 0.23, 0.33, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1

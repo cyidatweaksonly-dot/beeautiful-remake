@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://models/satanbug.glb" id="1_boss"]
+
+[node name="FinalSatanbug" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_boss")]
+position = Vector3(0, 2.5, 0)
+scale = Vector3(1.75, 1.75, 1.75)
+
+[node name="AnimationPlayer" parent="Model" index="1"]
+autoplay = &"Idle"
+
+[editable path="Model"]

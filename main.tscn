@@ -1,16 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://dkji7mr3he0le"]
 
-[ext_resource type="Script" path="res://scripts/world.gd" id="1_world"]
-[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
-
-[sub_resource type="StandardMaterial3D" id="mat_bee"]
-albedo_color = Color(0.96, 0.78, 0.16, 1)
-roughness = 0.55
-
-[sub_resource type="SphereMesh" id="mesh_bee"]
-material = SubResource("mat_bee")
-radius = 0.35
-height = 0.7
+[ext_resource type="Script" uid="uid://dw1i337vmbao8" path="res://scripts/world.gd" id="1_world"]
+[ext_resource type="Script" uid="uid://odsois7a3h3h" path="res://scripts/player.gd" id="2_player"]
+[ext_resource type="PackedScene" path="res://models/player_bee.glb" id="3_bee"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ground"]
 albedo_color = Color(0.13, 0.15, 0.19, 1)
@@ -20,18 +12,20 @@ roughness = 0.9
 material = SubResource("mat_ground")
 size = Vector2(40, 40)
 
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node3D" unique_id=702134501]
 script = ExtResource("1_world")
 
-[node name="Camera3D" type="Camera3D" parent="."]
+[node name="Camera3D" type="Camera3D" parent="." unique_id=2026706925]
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1335763490]
+shadow_enabled = true
 
-[node name="Ground" type="MeshInstance3D" parent="."]
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=64566923]
 mesh = SubResource("mesh_ground")
 
-[node name="Player" type="Node3D" parent="."]
+[node name="Player" type="Node3D" parent="." unique_id=1711014491 node_paths=PackedStringArray("bee")]
 script = ExtResource("2_player")
+bee = NodePath("SSSSSSSSS")
 
-[node name="Bee" type="MeshInstance3D" parent="Player"]
-mesh = SubResource("mesh_bee")
+[node name="SSSSSSSSS" parent="Player" unique_id=86097079 instance=ExtResource("3_bee")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.42, 0)

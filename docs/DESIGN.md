@@ -2,9 +2,40 @@
 
 ## What the original was
 
-- C# / XNA Game Studio 4.0, ~2015 (CSC427 course project).
-- 2D top-down-ish shooter, player is a bee (Jerry Seinfeld).
-- Files: `Game1.cs`, `GameObject.cs`, `Player.cs`, plus assets.
+*Beeautiful* (CSC427, 2015) is a vertically scrolling arcade shooter. In the
+[original premise](../README.md#the-premise-preserved-verbatim-from-the-2015-readme),
+an insect goddess turns Jerry Seinfeld into a bee. The other bugs hate him or
+his show. He gets five chances to defeat Satanbug and win back his humanity.
+The [victory screen][victory] adds the punch line: “KRAMER HUGS YOU DEARLY!”
+
+The story promises a “killer destroyer bee” and hands the player one tiny sting.
+Earning a screen full of firepower is the payoff. A boss is coming on a timer,
+so every chance to chase a kill comes with a risk: getting hit costs a life
+and wipes out the weapon upgrades you were counting on for the fight.
+
+## How a run worked in XNA
+
+The [XNA Game Studio 4.0 project][project] builds the C# files under
+`Beeautiful/Beeautiful/Beeautiful/`. The loose C# files at the root belong to
+an earlier demo.
+
+- **Dodge while firing.** The player starts low on the screen and can move
+  anywhere inside its edges. The main [stings][sting] fly up the screen even
+  while the player retreats or slides sideways. Lining up a shot means moving
+  into the right column.
+- **Choose what to shoot.** Yellow bees steer toward the player and fire down.
+  [Large beetles][beetles] split into two to five small ones when destroyed.
+  Beetles also [block enemy shots][collisions], so shooting one can trade
+  cover for a cluster of targets. Holding the shield absorbs shots and damages
+  bugs on contact.
+- **Protect the streak.** Small beetles, large beetles and bees award one, two
+  and three credits respectively. Each credit adds 100 points. [Respawning][respawn]
+  keeps the score, refills the shield and resets the kill counter and weapon.
+- **Survive two [boss encounters][bosses].** A warning sounds at 40 seconds;
+  one Satanbug appears at 50 with red bees. Once it's dead and 60 seconds have
+  elapsed, a denser wave begins. The next warning comes at 120 seconds, followed
+  by two Satanbugs at 130. Victory requires both defeated and 140 seconds elapsed.
+  All times are measured from the start of the run.
 
 ## Mechanics to preserve
 
@@ -16,6 +47,19 @@
 5. **Enemies**: bugs that don't like him or his show.
 6. **Boss**: **Satanbug** — defeating him restores Jerry's humanity.
 
+The README governs the remake where the two accounts differ:
+
+- **First upgrade:** the [XNA checks][upgrades] use **more than** 20, 80 and
+  125 weighted credits. Seven yellow bees could earn the first upgrade. With
+  20 actual kills required, playtest how often players get it before the
+  40-second warning.
+- **Full power:** the [XNA volleys][volleys] go from one sting to one stronger
+  sting, then two, then four (two straight and two diagonal). The remake
+  promises five. The intermediate thresholds are open for playtesting.
+- **Five lives:** the [XNA loop][lives] checks for game over below zero but
+  advances boss encounters only above zero. End the run on the fifth death
+  to avoid leaving the player stranded at zero.
+
 ## New requirement: joystick support
 
 - Must work with a physical joystick / gamepad out of the box (plug in, play).
@@ -25,7 +69,25 @@
 
 ## Engine: chosen — Godot 4.8
 
-Orthographic 3D: `Camera3D.projection = PROJECTION_ORTHOGONAL` (see `scripts/world.gd`).
+The [orthographic camera](../scripts/world.gd) looks down at the XZ plane.
+Keep hits on that plane so players can judge gaps between shots. Put depth in
+the scenery underneath, the bank of the bee on a turn and the shield around it.
+
+The [scaffold](../scripts/player.gd) currently lets the player leave the screen
+and aims along the last movement direction. It has a timed shield visual, with
+no damage or charge system yet. The [model preview](../model_preview.tscn) shows
+the enemy bees, beetles and Satanbug. Enemy behavior, scoring, upgrades, lives
+and boss encounters are still to come.
+
+The [finale preview](../finale_preview.tscn) uses the game camera and player.
+Each [final Satanbug](../models/final_satanbug.tscn) scales the original model
+by 1.75. The two bosses span about six player wingspans each, leaving just over
+two wingspans between the claws during the idle animation.
+
+**First playtest:** bound movement to the visible area, fire up-screen and
+add a splitting beetle. Hold fire, dodge sideways, then line up with a fragment.
+Can you tell which gap is safe and where the next sting will land from the
+angled camera?
 
 ## Engine shortlist (historic)
 
@@ -36,8 +98,6 @@ Orthographic 3D: `Camera3D.projection = PROJECTION_ORTHOGONAL` (see `scripts/wor
 | **MonoGame** | Closest spiritual successor to XNA (C#) | No built-in gamepad abstraction, needs SDL plumbing |
 | **Web (canvas + Gamepad API)** | Runs anywhere, gamepad API is trivial | Less "native game" feel |
 
-No decision yet.
-
 ## Audio / final boss theme
 
 - Original 2015 build used the Touhou 6 OST (ripped).
@@ -46,3 +106,14 @@ No decision yet.
   - Metal remake by **RichaadEB**: https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R
 - Neither is licensed for redistribution — placeholder/own audio until that's resolved;
   the Spotify/RichaadEB metal version is the preferred reference for the boss fight's feel.
+
+[project]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Beeautiful.csproj#L75-L89
+[victory]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Game1.cs#L924-L927
+[sting]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Sting.cs#L47-L61
+[beetles]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Beatle.cs#L50-L76
+[collisions]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Game1.cs#L822-L866
+[respawn]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Player.cs#L291-L309
+[lives]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Game1.cs#L470-L481
+[bosses]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Game1.cs#L492-L598
+[upgrades]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Player.cs#L130-L144
+[volleys]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Player.cs#L234-L267
