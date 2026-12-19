@@ -23,7 +23,11 @@
 - Prefer an engine/input layer with first-class gamepad support rather than hand-rolled
   XInput.
 
-## Engine shortlist
+## Engine: chosen — Godot 4.8
+
+Orthographic 3D: `Camera3D.projection = PROJECTION_ORTHOGONAL` (see `scripts/world.gd`).
+
+## Engine shortlist (historic)
 
 | Option | Pros | Cons |
 |---|---|---|

@@ -1,0 +1,70 @@
+extends Node
+## Registers the game's input actions at startup.
+##
+## Bindings live here so keyboard and gamepad are defined in one reviewable
+## place. Any XInput / SDL gamepad Godot can see just works:
+##   left stick or D-pad — move
+##   A (bottom face button) — sting
+##   B (right face button) — shield
+##   Start — pause
+
+const DEADZONE := 0.25
+
+const BINDINGS := {
+	"move_left": {
+		"keys": [KEY_A, KEY_LEFT],
+		"axes": [[JOY_AXIS_LEFT_X, -1.0]],
+		"buttons": [],
+	},
+	"move_right": {
+		"keys": [KEY_D, KEY_RIGHT],
+		"axes": [[JOY_AXIS_LEFT_X, 1.0]],
+		"buttons": [],
+	},
+	"move_up": {
+		"keys": [KEY_W, KEY_UP],
+		"axes": [[JOY_AXIS_LEFT_Y, -1.0]],
+		"buttons": [],
+	},
+	"move_down": {
+		"keys": [KEY_S, KEY_DOWN],
+		"axes": [[JOY_AXIS_LEFT_Y, 1.0]],
+		"buttons": [],
+	},
+	"fire": {
+		"keys": [KEY_SPACE],
+		"axes": [],
+		"buttons": [JOY_BUTTON_A],
+	},
+	"shield": {
+		"keys": [KEY_SHIFT],
+		"axes": [],
+		"buttons": [JOY_BUTTON_B],
+	},
+	"pause": {
+		"keys": [KEY_ESCAPE],
+		"axes": [],
+		"buttons": [JOY_BUTTON_START],
+	},
+}
+
+func _ready() -> void:
+	for action: String in BINDINGS:
+		if InputMap.has_action(action):
+			InputMap.erase_action(action)
+		InputMap.add_action(action, DEADZONE)
+
+		var b: Dictionary = BINDINGS[action]
+		for k in b["keys"]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)
+		for a in b["axes"]:
+			var ev := InputEventJoypadMotion.new()
+			ev.axis = a[0]
+			ev.axis_value = a[1]
+			InputMap.action_add_event(action, ev)
+		for btn in b["buttons"]:
+			var ev := InputEventJoypadButton.new()
+			ev.button_index = btn
+			InputMap.action_add_event(action, ev)

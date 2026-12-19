@@ -38,7 +38,26 @@ GameController) should work without a config file.
 
 ## Tech
 
-TBD — see `docs/DESIGN.md` for the shortlist and open questions.
+**Godot 4.8**, orthographic-3D view ("faux 3D": real geometry, no perspective
+distortion). See `docs/DESIGN.md`.
+
+## Running
+
+1. Install Godot 4.8 (standard build).
+2. Open `project.godot` in the editor.
+3. Press **F5** (Play).
+
+## Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move | WASD / arrows | Left stick or D-pad |
+| Sting | Space | A |
+| Shield | Shift | B |
+| Pause | Esc | Start |
+
+Gamepad bindings are registered at startup by `scripts/input_setup.gd` — plug in
+any XInput/SDL controller Godot can see and it works with no configuration.
 
 ## Provenance
 

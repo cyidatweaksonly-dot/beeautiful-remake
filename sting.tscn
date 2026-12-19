@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/sting.gd" id="1_sting"]
+
+[sub_resource type="SphereMesh" id="mesh_sting"]
+radius = 0.08
+height = 0.16
+
+[node name="Sting" type="Node3D"]
+script = ExtResource("1_sting")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("mesh_sting")
