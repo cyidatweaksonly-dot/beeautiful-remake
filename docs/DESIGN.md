@@ -82,11 +82,19 @@ The shield stores four seconds of charge. A full refill takes 16 seconds.
 Running it empty locks it until the refill finishes. Respawn protection lasts
 four seconds and does not consume charge.
 
-The first balance pass adds one sting at **20, 40, 60 and 80** kills on one life.
-The outer shots fan out from level three. The [bugs](../scripts/bug.gd) use
-small circular hit areas; each Satanbug has an oval body and two separate
-claws. Bosses alternate between wide volleys and aimed shots. The twins stay
-in separate lanes so the player can fly through the middle.
+One sting is added at **20, 40, 60 and 80** kills on one life. The outer shots
+fan out from level three. The center sting, or the center pair together,
+deals two extra points of damage to Satanbug. A direct volley therefore deals
+3 to 7 damage as the weapon levels up. This keeps a respawned player in the
+fight while giving the boss time to fire all three patterns at full power.
+
+Yellow bees fire eleven shots in a fan aimed at the player. The [bugs](../scripts/bug.gd)
+use small circular hit areas; each Satanbug has an oval body and two separate
+claws. Satanbug fires six sweeping rows from his mouth, then six rows from
+each claw. A claw locks its aim at the start of the burst. The twins stagger
+their attacks and stay in separate lanes so the player can fly through the
+middle. The [gameplay test](../tests/gameplay.gd) compares 20 seconds of
+enemy fire in each stage with the same scenario in `ad984fd`.
 
 The [finale preview](../finale_preview.tscn) uses the game camera and player.
 Each [final Satanbug](../models/final_satanbug.tscn) scales the original model
@@ -107,14 +115,19 @@ twins with the basic weapon.
 | **MonoGame** | Closest spiritual successor to XNA (C#) | No built-in gamepad abstraction, needs SDL plumbing |
 | **Web (canvas + Gamepad API)** | Runs anywhere, gamepad API is trivial | Less "native game" feel |
 
-## Audio / final boss theme
+## Audio / boss theme
+
+The [local soundtrack](../README.md#satanbug-soundtrack) plays in both
+encounters. A single music player follows the game pause state, independently
+of the menu and result sounds. Without the local recording the game uses
+sound effects alone.
 
 - Original 2015 build used the Touhou 6 OST (ripped).
 - **Final boss (Satanbug) theme candidate:** *U.N. Owen Was Her?* (Flandre Scarlet's theme).
   - Original: https://youtu.be/8jJZA-O_B78 ("UN Owen Was Her - Full version")
   - Metal remake by **RichaadEB**: https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R
-- Neither is licensed for redistribution — placeholder/own audio until that's resolved;
-  the Spotify/RichaadEB metal version is the preferred reference for the boss fight's feel.
+- Neither reference is licensed for redistribution. Keep the local recording
+  out of shared builds unless redistribution rights have been confirmed.
 
 [project]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Beeautiful.csproj#L75-L89
 [victory]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Game1.cs#L924-L927

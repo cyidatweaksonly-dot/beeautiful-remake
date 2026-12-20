@@ -10,3 +10,7 @@ node_modules/
 build/
 target/
 __pycache__/
+
+# Local soundtrack and its source recording
+/satanbugsong.webm
+/audio/satanbug.ogg

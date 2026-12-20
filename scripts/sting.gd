@@ -3,6 +3,7 @@ extends Node3D
 
 var velocity := Vector3.FORWARD * 19.0
 var hostile := false
+var boss_damage := 1
 
 
 func _ready() -> void:

@@ -42,6 +42,9 @@ script = ExtResource("4_meadow")
 process_mode = 3
 script = ExtResource("5_sounds")
 
+[node name="BossMusic" type="AudioStreamPlayer" parent="."]
+volume_db = -11.0
+
 [node name="HUD" type="Node2D" parent="."]
 process_mode = 3
 script = ExtResource("3_hud")

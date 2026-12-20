@@ -12,7 +12,7 @@ const MODELS := [
 	preload("res://models/satanbug.glb"),
 	preload("res://models/final_satanbug.tscn"),
 ]
-const HEALTH := [1, 3, 2, 1, 100, 155]
+const HEALTH := [1, 3, 2, 1, 440, 450]
 const POINTS := [100, 200, 300, 300, 300, 300]
 const RADII := [0.40, 0.68, 0.43, 0.44]
 
@@ -23,11 +23,13 @@ var lane := 0
 var escort := false
 var cooldown := 0.0
 var volleys := 0
+var burst_row := 0
+var burst_aim := 0.0
 var contact_cooldown := 0.0
 var art: Node3D
+var boss_scale := 1.0
 var _flash := 0.0
 var _base_scale := 1.0
-var _boss_scale := 1.0
 
 
 func _init(type: Kind, origin: Vector3, motion := Vector3.ZERO) -> void:
@@ -39,14 +41,15 @@ func _init(type: Kind, origin: Vector3, motion := Vector3.ZERO) -> void:
 	add_child(art)
 	if kind == Kind.TWIN:
 		lane = signi(roundi(position.x))
-		_boss_scale = art.get_node("Model").scale.x
+		boss_scale = art.get_node("Model").scale.x
 	else:
 		art.position.y = 1.45 if is_boss() else 0.42
 		art.get_node("AnimationPlayer").play(&"Idle")
 	if kind == Kind.YELLOW or kind == Kind.RED:
 		_base_scale = 1.18
 		art.scale = Vector3.ONE * _base_scale
-	cooldown = 1.6 if lane > 0 else 0.95
+	# The right twin enters with the left, then fires half a beat later.
+	cooldown = 2.23 if lane > 0 else 0.5
 
 
 func is_boss() -> bool:
@@ -94,7 +97,7 @@ func can_fire(target: Vector3) -> bool:
 		return false
 	if is_boss():
 		return position.z >= (0.4 if kind == Kind.TWIN else -2.5)
-	return kind == Kind.YELLOW and position.z > -6.5 and position.z + 1.8 < target.z
+	return kind == Kind.YELLOW and position.z > -6.5 and position.z + 3.6 < target.z
 
 
 func touches(point: Vector3, margin: float) -> bool:
@@ -104,8 +107,8 @@ func touches(point: Vector3, margin: float) -> bool:
 
 	# Project the high body onto the flight plane. Separate claws leave the
 	# open space under each arm safe, even on the much larger final pair.
-	p /= _boss_scale
-	margin /= _boss_scale
+	p /= boss_scale
+	margin /= boss_scale
 	var body := (p + Vector2(0, 0.77)) / (Vector2(1.57, 2.96) + Vector2.ONE * margin)
 	var claw := Vector2(absf(p.x), p.y) - Vector2(2.25, 1.39)
 	return body.length_squared() <= 1.0 or claw.length() <= 0.63 + margin

@@ -79,6 +79,12 @@ func _fire() -> void:
 	for i in level:
 		var offset := i - (level - 1) * 0.5
 		var sting: Sting = STING_SCENE.instantiate()
+		# The middle sting (or middle pair) carries two bonus points against
+		# Satanbug. A well-aimed volley still matters after a respawn.
+		if offset == 0:
+			sting.boss_damage += 2
+		elif absf(offset) == 0.5:
+			sting.boss_damage += 1
 		sting.position = position + bee.position + Vector3(offset * 0.22, 0, -0.66)
 		sting.velocity = Vector3(offset * (1.9 if level >= 3 else 0.0), 0, -18.0 - level)
 		$"../Shots".add_child(sting)

@@ -40,8 +40,8 @@ The same buttons start a new run after victory or game over.
 | Pause / resume | Esc | Start |
 
 **Watch the blue beetles.** They block enemy shots. Destroy a large one and
-it breaks into two to five smaller ones. Yellow bees steer toward you and
-shoot straight down. Red bees dive through the boss fights.
+it breaks into two to five smaller ones. Yellow bees aim fans of eleven shots
+at you. Give them room and slip between the shots as the fan opens up.
 
 - Every 20 kills on the same life adds a sting to your volley, up to five.
   The gold bar under **STING** tracks progress toward the next upgrade.
@@ -49,8 +49,9 @@ shoot straight down. Red bees dive through the boss fights.
   charge. Release it to recharge; empty it and you must wait for a full refill.
 - A hit costs a life and resets your weapon. You keep your score and get a
   fresh shield and four seconds of protection. The fifth death ends the run.
-- Survive the first Satanbug, then take on the two giants together. Watch the
-  countdown and the red health bars.
+- Satanbug sweeps the sky with his mouth, then aims a burst from each claw.
+  Sidestep when a burst starts and line up the center of your volley for
+  extra damage. Watch for diving red bees between the twins.
 
 ## Tech
 
@@ -94,9 +95,26 @@ Double-click [finale_preview.tscn](finale_preview.tscn) and press **F6** to
 fly the player between the two oversized Satanbugs. The bosses animate in
 place for this [size comparison](docs/finale.png). Use **F5** for the live fight.
 
+## Satanbug soundtrack
+
+Both fights use `audio/satanbug.ogg` when installed. The song starts as the
+boss flies in, pauses with the game and loops until the last Satanbug falls
+or the run ends. The video and music stay local. To recreate the track from
+the supplied `satanbugsong.webm`, run from the project directory:
+
+```sh
+mkdir -p audio
+ffmpeg -n -i satanbugsong.webm -map 0:a:0 -vn -map_metadata -1 \
+  -t 128.04 -af volume=-4dB -c:a libvorbis -q:a 6 audio/satanbug.ogg
+godot --headless --import --path .
+```
+
+The duration trims the trailing silence in this recording. For a different
+track, use the full length of that recording.
+
 ## Provenance
 
-Original: 2015, C# / XNA Game Studio, CSC427. Music in the original was ripped from
-*Touhou 6 — Embodiment of Scarlet Devil*. The remake should not ship copyrighted music;
-the [sound effects](scripts/sounds.gd) are synthesized at startup. There is
-no music in this build.
+Original: 2015, C# / XNA Game Studio, CSC427. The original used music from
+*Touhou 6 — Embodiment of Scarlet Devil*. The remake synthesizes its
+[sound effects](scripts/sounds.gd) at startup. Only include music cleared for
+redistribution in public builds.

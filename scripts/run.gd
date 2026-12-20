@@ -11,12 +11,15 @@ const NEXT_WAVE := 60.0
 const FINAL_BOSSES := 130.0
 const VICTORY_TIME := 140.0
 const WARNING_TIME := 10.0
+const BURST_ROWS := 6
+const BOSS_THEME := "res://audio/satanbug.ogg"
 
 @onready var player: PlayerBee = $"../Player"
 @onready var swarm: Node3D = $"../Swarm"
 @onready var shots: Node3D = $"../Shots"
 @onready var hud = $"../HUD"
 @onready var sounds = $"../Sounds"
+@onready var boss_music: AudioStreamPlayer = $"../BossMusic"
 
 var state := State.TITLE
 var stage := Stage.MEADOW
@@ -27,6 +30,7 @@ var elapsed := 0.0
 var bosses: Array[Bug] = []
 var rng := RandomNumberGenerator.new()
 var _next_spawn := 0.0
+var _waves_without_gunner := 0
 var _warned := false
 
 
@@ -37,6 +41,12 @@ func _ready() -> void:
 	player.bee.scale = Vector3.ONE * 4.25
 	player.fired.connect(sounds.play.bind(&"sting"))
 	player.shield_raised.connect(sounds.play.bind(&"shield"))
+	# The local soundtrack is optional. Load it before the first encounter.
+	if ResourceLoader.exists(BOSS_THEME):
+		var theme := load(BOSS_THEME) as AudioStreamOggVorbis
+		if theme:
+			theme.loop = true
+			boss_music.stream = theme
 
 
 func _notification(what: int) -> void:
@@ -50,6 +60,7 @@ func set_paused(value: bool) -> void:
 
 
 func _clear_field() -> void:
+	boss_music.stop()
 	for container in [swarm, shots]:
 		for child in container.get_children():
 			child.queue_free()
@@ -67,17 +78,20 @@ func start() -> void:
 	elapsed = 0
 	_warned = false
 	_next_spawn = 1.05
+	_waves_without_gunner = 0
 	player.respawn(0)
 	player.set_physics_process(true)
 	# Put a splitting beetle in the first volley, with room to follow the pieces.
 	spawn(Bug.Kind.LARGE, 0, -4.6, Vector3.BACK * 2.35)
 	spawn(Bug.Kind.YELLOW, -6.7, -6.1, Vector3.BACK * 2.8)
+	spawn(Bug.Kind.YELLOW, 8.1, -8.8, Vector3.BACK * 2.5)
 	spawn(Bug.Kind.SMALL, 5.4, -3.6, Vector3(-0.6, 0, 3.0))
 	sounds.play(&"launch")
 
 
 func _finish(result: State) -> void:
 	state = result
+	boss_music.stop()
 	get_tree().paused = true
 	sounds.play(&"victory" if result == State.WON else &"loss")
 
@@ -131,6 +145,7 @@ func _advance_stage() -> void:
 		_clear_field()
 		stage = Stage.SWARM
 		_warned = false
+		_waves_without_gunner = 0
 		_next_spawn = 0
 		hud.announce("WAVE 02")
 	elif stage == Stage.SWARM and elapsed >= FINAL_BOSSES:
@@ -147,6 +162,8 @@ func spawn(kind: Bug.Kind, x: float, z: float, velocity := Vector3.ZERO) -> Bug:
 	var bug := Bug.new(kind, Vector3(x, 0, z), velocity)
 	swarm.add_child(bug)
 	if bug.is_boss():
+		if bosses.is_empty() and boss_music.stream:
+			boss_music.play()
 		bosses.append(bug)
 	return bug
 
@@ -168,34 +185,61 @@ func _spawn_wave() -> void:
 		kind = Bug.Kind.LARGE
 	var speed := rng.randf_range(2.45, 3.5) + (0.65 if dense else 0.0)
 	spawn(kind, x, -9, Vector3.BACK * speed)
+	_waves_without_gunner = 0 if kind == Bug.Kind.YELLOW else _waves_without_gunner + 1
+	if _waves_without_gunner >= (2 if dense else 3):
+		spawn(Bug.Kind.YELLOW, -signf(x) * 7.0, -9, Vector3.BACK * 2.8)
+		_waves_without_gunner = 0
 	if rng.randf() < (0.55 if dense else 0.32):
 		spawn(Bug.Kind.SMALL, x - signf(x) * 3.2, -8.9, Vector3.BACK * (speed + 0.75))
 	_next_spawn = rng.randf_range(0.43, 0.68) if dense else rng.randf_range(0.65, 0.92)
 
 
 func _volley(bug: Bug) -> void:
-	var origin := bug.position + Vector3(0, 0.42, 0.68)
-	var count := 1
-	var aim := 0.0
-	bug.cooldown = 1.95
-	if bug.is_boss():
-		origin.z += 2.64 if bug.kind == Bug.Kind.TWIN else 1.3
-		var fan := bug.volleys % 3 == 0
-		count = 5 if fan else 3
+	if not bug.is_boss():
+		var muzzle := bug.position + Vector3(0, 0.42, 0.68)
+		var target := player.position - muzzle
+		_fan(muzzle, atan2(target.x, target.z), 11, 0.20, 6.3)
+		bug.cooldown = 0.92 if stage == Stage.SWARM else 1.12
+		return
+
+	# Sweep from the mouth, then fire a burst from each claw. Mirroring the
+	# twins puts their inner and outer claws on corresponding beats.
+	var pattern := bug.volleys % 3
+	var mirror := -1 if bug.lane > 0 else 1
+	var side: int = [0, -1, 1][pattern] * mirror
+	var origin := bug.position + Vector3(0, 0.42, 0)
+	origin.x += side * 2.25 * bug.boss_scale
+	origin.z += (1.62 if pattern == 0 else 1.91) * bug.boss_scale
+	if bug.burst_row == 0:
+		# Commit to the player's position at the start so a sidestep works.
 		var offset := player.position - origin
-		if not fan and offset.z > 0:
-			aim = clampf(atan2(offset.x, offset.z), -1.05, 1.05)
-		bug.cooldown = 1.35 if bug.kind == Bug.Kind.TWIN else 1.1
-		if bug.volleys == 0 and bug.lane > 0:
-			bug.cooldown += 0.6
+		bug.burst_aim = atan2(offset.x, maxf(offset.z, 0.1))
 		sounds.play(&"pulse")
-	bug.volleys += 1
+	var progress := float(bug.burst_row) / (BURST_ROWS - 1)
+	if pattern == 0:
+		var sweep := lerpf(-0.14, 0.14, progress) * mirror
+		_fan(origin, 0.0, 9, 0.30, 5.6, sweep)
+	else:
+		_fan(origin, bug.burst_aim, 7, 0.34, 5.2, side * progress * 0.12)
+
+	bug.burst_row = (bug.burst_row + 1) % BURST_ROWS
+	bug.cooldown = 0.14
+	if bug.burst_row == 0:
+		bug.volleys += 1
+		bug.cooldown = 0.43 if bug.kind == Bug.Kind.TWIN else 0.32
+
+
+func _fan(origin: Vector3, aim: float, count: int, spacing: float, speed: float, sweep := 0.0) -> void:
+	# Shift which spoke is aimed at the player near the screen edges, keeping
+	# the whole fan travelling down-screen without stacking shots at one angle.
+	aim = clampf(aim, -1.2, 1.2)
+	var aimed_spoke := roundi((count - 1) * (0.5 + aim / 2.4))
 	for i in count:
-		var angle := aim + (i - (count - 1) * 0.5) * 0.32
+		var angle := aim + (i - aimed_spoke) * spacing + sweep
 		var shot: Sting = PlayerBee.STING_SCENE.instantiate()
 		shot.position = origin
 		shot.hostile = true
-		shot.velocity = Vector3(sin(angle), 0, cos(angle)) * (5.5 if bug.is_boss() else 6.3)
+		shot.velocity = Vector3(sin(angle), 0, cos(angle)) * speed
 		shots.add_child(shot)
 
 
@@ -214,7 +258,7 @@ func _resolve_hits(bugs: Array) -> void:
 				shot.queue_free()
 				hud.burst(shot.position, 0)
 				if not shot.hostile:
-					_damage(bug, 1)
+					_damage(bug, shot.boss_damage if bug.is_boss() else 1)
 				break
 		if not shot.hostile or shot.is_queued_for_deletion():
 			continue
@@ -230,7 +274,7 @@ func _resolve_hits(bugs: Array) -> void:
 			continue
 		if player.shielded:
 			if bug.contact_cooldown <= 0:
-				_damage(bug, 3)
+				_damage(bug, 9 if bug.is_boss() else 3)
 				bug.contact_cooldown = 0.25
 		elif player.grace <= 0:
 			if not bug.is_boss():
