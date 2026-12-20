@@ -1,7 +1,5 @@
 # Things to do
 
-* fix editor
-* test actual joystick/fightstick hardware
 * 240hz support
 * ray tracing, other graphical improvements
 * remove the hidden 99-lives debug mode before release
