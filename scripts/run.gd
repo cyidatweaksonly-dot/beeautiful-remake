@@ -7,20 +7,20 @@ enum Phase { INTRO, WAVE, BOSS }
 enum Level { MEADOW, POND, HIVE, GROVE, RIFT }
 
 const LEVELS := [
-	{ "name": "CLOVER MEADOW", "duration": 30.0, "boss": "", "color": Color("91f7ac"),
+	{ "name": "CLOVER MEADOW", "duration": 60.0, "boss": "", "color": Color("91f7ac"),
 	  "hint": "Split the big beetles to build your sting." },
-	{ "name": "LILY POND", "duration": 32.0, "boss": "", "color": Color("74eaff"),
+	{ "name": "LILY POND", "duration": 64.0, "boss": "", "color": Color("74eaff"),
 	  "hint": "Use the crossing beetles as cover." },
-	{ "name": "AMBER HIVE", "duration": 36.0, "boss": "SATANBUG", "color": Color("ffce42"),
+	{ "name": "AMBER HIVE", "duration": 72.0, "boss": "SATANBUG", "color": Color("ffce42"),
 	  "hint": "Find the gap in each row. Watch for red divers." },
-	{ "name": "MOONLIT GROVE", "duration": 32.0, "boss": "QUEEN LUNA", "color": Color("dbacff"),
+	{ "name": "MOONLIT GROVE", "duration": 64.0, "boss": "QUEEN LUNA", "color": Color("dbacff"),
 	  "hint": "Watch the weaving beetles and Luna’s rings." },
 	{ "name": "CINDER RIFT", "duration": 0.0, "boss": "SATANBUG REPRISE", "color": Color("ff9370"),
 	  "hint": "Satanbug returns. This time there are two." },
 ]
 
 const LIVES := 5
-const INTRO_TIME := 2.0
+const INTRO_TIME := 3.0
 const WARNING_TIME := 10.0
 const BURST_ROWS := 6
 const ENEMY_SHOT_SPEED_SCALE := 0.85

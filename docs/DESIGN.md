@@ -77,22 +77,22 @@ the scenery underneath, the bank of the bee on a turn and the shield around it.
 ### Campaign progression
 
 The [run controller](../scripts/run.gd) tracks the level and the phase within
-it: introduction, wave or boss fight. The two-second introduction shows the
+it: introduction, wave or boss fight. The three-second introduction shows the
 route, location and a tip. Between levels, the field clears and Jerry returns
 to the starting position with a full shield. Lives, score, kills on the current
 life and weapon upgrades carry over. Retry starts over in Clover Meadow.
 
 | Level | Wave time | Enemies and progression |
 |---|---:|---|
-| Clover Meadow | 30 s | A guaranteed splitting beetle opens a mixed wave of beetles and yellow bees. |
-| Lily Pond | 32 s | Three beetles cross from one bank while a yellow bee fires from the opposite bank. The banks switch each formation. |
-| Amber Hive | 36 s | Rows of four leave a moving gap across five lanes. Red bees dive ahead of the row. The wave ends with Satanbug (440 HP). |
-| Moonlit Grove | 32 s | A faster swarm with more gunners and weaving beetles leads into Queen Luna (575 HP). |
+| Clover Meadow | 60 s | A guaranteed splitting beetle opens a mixed wave of beetles and yellow bees. |
+| Lily Pond | 64 s | Three beetles cross from one bank while a yellow bee fires from the opposite bank. The banks switch each formation. |
+| Amber Hive | 72 s | Rows of four leave a moving gap across five lanes. Red bees dive ahead of the row. The wave ends with Satanbug (440 HP). |
+| Moonlit Grove | 64 s | A faster swarm with more gunners and weaving beetles leads into Queen Luna (575 HP). |
 | Cinder Rift | — | The two giant Satanbugs (450 HP each) enter together after the introduction. Defeat both to win. |
 
-The HUD clock counts combat time. Each wave has its own timer, so every run
-includes 98 seconds of waves before Satanbug and a full 32 seconds of swarm
-after his defeat. The last ten seconds of the Hive and Grove waves show a
+The HUD clock counts combat time. Satanbug arrives at 3:16. The Grove has
+its own timer, so you always get the full 64 seconds of swarm after his
+defeat. The last ten seconds of the Hive and Grove waves show a
 boss countdown. Boss fights have no time limit. The [scenery](../scripts/landscape.gd)
 uses a separate random seed for each location so changes to the flower beds,
 lily pads, combs, mushrooms or lava rocks leave enemy spawns unchanged.

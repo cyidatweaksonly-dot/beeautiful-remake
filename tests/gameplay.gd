@@ -61,6 +61,9 @@ func _check_intro(index: BeeRun.Level) -> void:
 	await _frames(int(BeeRun.INTRO_TIME * 60) + 2)
 	_check(game.phase != BeeRun.Phase.INTRO and game.phase_time < 0.1, "new clock after intro")
 	_check(game.elapsed - clock < 0.1, "intro excluded from run time")
+	if index != BeeRun.Level.RIFT:
+		_check(game.phase == BeeRun.Phase.WAVE and game.level.duration >= 60.0,
+				"each wave lasts at least a minute")
 
 
 func _check_campaign() -> void:
@@ -118,7 +121,8 @@ func _check_campaign() -> void:
 	await _frames(2)
 	_check(not music.has_stream_playback(), "defeating Satanbug stops music immediately")
 	await _check_intro(BeeRun.Level.GROVE)
-	_check(not game._warned and game.time_to_boss() > 31.9, "full grove wave after a long fight")
+	_check(not game._warned and game.time_to_boss() > game.level.duration - 0.1,
+			"full grove wave after a long fight")
 	var weaving := false
 	await _frames(185)
 	for bug: Bug in game.swarm.get_children():
