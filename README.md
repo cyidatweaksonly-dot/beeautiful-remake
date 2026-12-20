@@ -44,9 +44,15 @@ start a new run after victory or game over.
 | Fire up-screen | Hold Space | Hold A / Cross |
 | Shield | Hold Shift | Hold B / Circle |
 | Pause / resume | Esc | Start |
+| Restart from pause or results | R | X / Square |
+| Quit from a menu | Q | Y / Triangle |
 | Toggle fullscreen | F11 or Alt+Enter | Back / Select |
 
-You can also click **Fullscreen** on the title, pause or results screen.
+Pause to click **Restart** for a fresh run in Clover Meadow with five lives
+and zero score. **Quit** closes the game. You can click **Quit** and
+**Fullscreen** on the title, pause or results screen. Restart and Quit are
+disabled during flight.
+
 Use the game’s own window for fullscreen. If Godot embeds the game in the
 editor, launch it separately with `godot --path .`.
 
@@ -149,6 +155,8 @@ until the last Satanbug falls or the run ends. Queen Luna has her own
 synthesized entrance and wing sounds.
 
 ## Credits
+
+**Creative Director:** Michał Pando
 
 **Daniel Mallon** created the original sprites for [*Beeautiful* (2015)](https://github.com/chrismcfee/Beeautiful).
 

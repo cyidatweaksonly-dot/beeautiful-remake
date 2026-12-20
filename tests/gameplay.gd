@@ -29,6 +29,50 @@ func _button(button: JoyButton, down: bool) -> void:
 	Input.parse_input_event(event)
 
 
+func _click_button(rect: Rect2) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = game.hud.to_global(rect.get_center())
+		event.global_position = event.position
+		event.pressed = down
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _check_restart() -> void:
+	await _click_button(game.hud.BUTTON)
+	_check(not paused and game.state == BeeRun.State.PLAYING and game.level_index == BeeRun.Level.MEADOW,
+			"victory button starts a fresh run")
+	game._open_level(BeeRun.Level.RIFT)
+	game._launch()
+	game.lives = 2
+	game.score = 12000
+	game.streak = 60
+	game.player.level = 4
+	game.player.charge = 1.0
+	await _frames(100)
+	_button(JOY_BUTTON_X, true)
+	await _frames(2)
+	_button(JOY_BUTTON_X, false)
+	_check(game.bosses.size() == 2 and game.shots.get_child_count() > 0, "restart disabled in combat")
+	game.set_paused(true)
+	var buttons: Dictionary = game.hud._menu_buttons()
+	_check(buttons.has(&"quit") and buttons.has(&"restart"), "pause offers restart and quit")
+	await _click_button(buttons.restart)
+	_check(not paused and game.state == BeeRun.State.PLAYING and game.phase == BeeRun.Phase.INTRO
+			and game.level_index == BeeRun.Level.MEADOW and game.elapsed == 0, "restart from a paused boss")
+	_check(game.lives == BeeRun.LIVES and game.score == 0 and game.streak == 0
+			and game.player.level == 1 and game.player.charge == PlayerBee.MAX_CHARGE, "reset player and score")
+	_check(game.bosses.is_empty() and game.swarm.get_child_count() == 0 and game.shots.get_child_count() == 0
+			and not game.boss_music.has_stream_playback(), "restart clears the field and stops the music")
+	game.set_paused(true)
+	_button(JOY_BUTTON_X, true)
+	await _frames(2)
+	_button(JOY_BUTTON_X, false)
+	_check(not paused and game.phase_time < 0.05, "controller restart during a paused intro")
+
+
 func _check_fullscreen_shortcuts() -> void:
 	# Headless runs can verify the inputs and menu state, but have no desktop to resize.
 	_check(root.fullscreen_shortcut_enabled, "fullscreen shortcut enabled")
@@ -337,6 +381,7 @@ func _run() -> void:
 	_check(game.lives == 5 and game.score == 0 and player.visible and not paused, "retry")
 
 	await _check_campaign()
+	await _check_restart()
 
 	game.shots.child_entered_tree.connect(_count_shot)
 	# Keep the four returning encounters above 10x their ad984fd shot counts.

@@ -8,8 +8,13 @@ Move                WASD or arrows           Left stick or D-pad
 Fire                Hold Space               Hold A / Cross
 Shield              Hold Shift               Hold B / Circle
 Pause or resume     Esc                      Start
+Restart (menu)      R                        X / Square
+Quit (menu)         Q                        Y / Triangle
 Fullscreen          F11 or Alt+Enter         Back / Select
-Quit                Alt+F4
+
+Pause to click Restart or Quit. Restart begins a new run in Clover Meadow
+with five lives and zero score. Both buttons are also on the results screen.
+Quit closes the game from any menu. Alt+F4 works at any time.
 
 You have five lives for five levels. Defeat both giant Satanbugs to win.
 
@@ -21,7 +26,9 @@ For feedback, please mention the level, your score and which controls
 you used. If something goes wrong, a screenshot is helpful.
 
 Credits
-Game by Christopher McFee. Original 2015 sprites by Daniel Mallon.
+Game by Christopher McFee
+Creative Director: Michał Pando
+Original 2015 sprites by Daniel Mallon
 Satanbug theme (when included): "U.N. Owen Was Her?" from Bullet Hell,
 composed by ZUN, arranged and performed by RichaadEB. The music is
 separate from the game license.

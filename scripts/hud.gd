@@ -7,7 +7,8 @@ const CREAM := Color("fff6d9")
 const MINT := Color("63eff1")
 const RED := Color("ff5268")
 const BUTTON := Rect2(463, 482, 354, 64)
-const FULLSCREEN_BUTTON := Rect2(505, 567, 270, 40)
+const MENU_GAP := 16.0
+const CREDITS := "Game by Christopher McFee     •     Creative Director: Michał Pando     •     2015 sprites: Daniel Mallon"
 
 @onready var game: BeeRun = $"../Run"
 @onready var camera: Camera3D = $"../Camera3D"
@@ -40,22 +41,52 @@ func _fit() -> void:
 	position = view * 0.5 - Vector2(640, 360) * scale
 
 
+func _menu_buttons() -> Dictionary[StringName, Rect2]:
+	# Center the same row for drawing and hit testing, including in the embedded editor.
+	var buttons: Dictionary[StringName, Rect2] = {}
+	if game.state == BeeRun.State.PAUSED:
+		buttons[&"restart"] = Rect2(0, 567, 174, 40)
+	if get_window().fullscreen_shortcut_enabled:
+		buttons[&"fullscreen"] = Rect2(0, 567, 270, 40)
+	buttons[&"quit"] = Rect2(0, 567, 174, 40)
+	var width := MENU_GAP * (buttons.size() - 1)
+	for rect: Rect2 in buttons.values():
+		width += rect.size.x
+	var x := (1280.0 - width) * 0.5
+	for action in buttons:
+		buttons[action].position.x = x
+		x += buttons[action].size.x + MENU_GAP
+	return buttons
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton:
 		_pad = true
 	elif event is InputEventKey:
 		_pad = false
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if game.state == BeeRun.State.PLAYING:
-			return
+	if game.state == BeeRun.State.PLAYING:
+		return
+
+	var clicked := &""
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var point := to_local(event.position)
-		if get_window().fullscreen_shortcut_enabled and FULLSCREEN_BUTTON.has_point(point):
-			InputSetup.toggle_fullscreen()
-		elif BUTTON.has_point(point):
+		if BUTTON.has_point(point):
 			if game.state == BeeRun.State.PAUSED:
 				game.set_paused(false)
 			else:
 				game.start()
+			return
+		var buttons := _menu_buttons()
+		for action in buttons:
+			if buttons[action].has_point(point):
+				clicked = action
+				break
+	if clicked == &"fullscreen":
+		InputSetup.toggle_fullscreen()
+	elif clicked == &"quit" or event.is_action_pressed("quit"):
+		get_tree().quit()
+	elif game.state != BeeRun.State.TITLE and (clicked == &"restart" or event.is_action_pressed("restart")):
+		game.start()
 
 
 func clear() -> void:
@@ -114,21 +145,33 @@ func _panel(rect: Rect2, color: Color, bevel: float) -> void:
 	]), color)
 
 
+func _menu_button(rect: Rect2, label: String, shortcut: String, border := MINT) -> void:
+	var hover := rect.has_point(get_local_mouse_position())
+	_panel(rect.grow(2), HONEY if hover else border, 16)
+	_panel(rect, Color("29435b") if hover else INK, 15)
+	var center := rect.get_center()
+	var inset := 49.0 if shortcut.length() > 1 else 36.0
+	_text(label, center.x - inset * 0.65, center.y + 6, 16, CREAM)
+	_text(shortcut, rect.end.x - inset, center.y + 6, 16, HONEY)
+
+
 func _prompt(value: String) -> void:
 	_panel(BUTTON.grow(6), INK, 26)
-	_panel(BUTTON, HONEY, 23)
+	_panel(BUTTON, Color("ffe283") if BUTTON.has_point(get_local_mouse_position()) else HONEY, 23)
 	_text(value, 640, 523, 23, INK)
-	if get_window().fullscreen_shortcut_enabled:
+	var buttons := _menu_buttons()
+	if buttons.has(&"restart"):
+		_menu_button(buttons.restart, "RESTART", "X" if _pad else "R")
+	if buttons.has(&"fullscreen"):
 		var fullscreen := get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
-		var hover := FULLSCREEN_BUTTON.has_point(get_local_mouse_position())
-		_panel(FULLSCREEN_BUTTON.grow(2), HONEY if hover else MINT, 16)
-		_panel(FULLSCREEN_BUTTON, Color("29435b") if hover else INK, 15)
-		_text("EXIT FULLSCREEN" if fullscreen else "FULLSCREEN", 607, 593, 16, CREAM)
-		_text("BACK" if _pad else "F11", 726, 593, 16, HONEY)
+		_menu_button(buttons.fullscreen, "EXIT FULLSCREEN" if fullscreen else "FULLSCREEN", "BACK" if _pad else "F11")
+	_menu_button(buttons.quit, "QUIT", "Y" if _pad else "Q", RED)
 	var hints := "WASD / ARROWS   Move      SPACE   Fire      SHIFT   Shield      ESC   Pause"
 	if _pad:
 		hints = "STICK / D-PAD   Move      A   Fire      B   Shield      START   Pause"
 	_text(hints, 640, 649, 18, CREAM, 5)
+	if game.state in [BeeRun.State.TITLE, BeeRun.State.WON]:
+		_text(CREDITS, 640, 694, 15, CREAM, 4)
 
 
 func _draw() -> void:
@@ -163,7 +206,7 @@ func _draw() -> void:
 			else:
 				_text("LEVEL %02d   /   %s" % [game.level_index + 1, game.level.name], 640, 361, 24, CREAM)
 			_text("SCORE   %06d" % game.score, 640, 417, 32, HONEY)
-			_prompt("%s TO PLAY AGAIN" % button)
+			_prompt("%s TO RESTART" % button)
 
 
 func _draw_intro() -> void:

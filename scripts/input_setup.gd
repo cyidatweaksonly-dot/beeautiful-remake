@@ -7,6 +7,8 @@ extends Node
 ##   A (bottom face button) — sting
 ##   B (right face button) — shield
 ##   Start — pause
+##   X (left face button) — restart from pause or results
+##   Y (top face button) — quit from a menu
 ##   Back / Select — toggle fullscreen
 
 const DEADZONE := 0.25
@@ -46,6 +48,16 @@ const BINDINGS := {
 		"keys": [KEY_ESCAPE],
 		"axes": [],
 		"buttons": [JOY_BUTTON_START],
+	},
+	"restart": {
+		"keys": [KEY_R],
+		"axes": [],
+		"buttons": [JOY_BUTTON_X],
+	},
+	"quit": {
+		"keys": [KEY_Q],
+		"axes": [],
+		"buttons": [JOY_BUTTON_Y],
 	},
 	"ui_toggle_fullscreen": {
 		"keys": [KEY_F11],
