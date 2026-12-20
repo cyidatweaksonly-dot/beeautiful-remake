@@ -101,6 +101,10 @@ Both fights use the included [Satanbug theme](audio/satanbug.ogg).
 The song starts as Satanbug flies in, pauses with the game and loops
 until the last boss falls or the run ends.
 
+## Credits
+
+**Daniel Mallon** created the original sprites for [*Beeautiful* (2015)](https://github.com/chrismcfee/Beeautiful).
+
 **Music credit:** [“U.N. Owen Was Her?”](https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R)
 from RichaadEB’s [*Bullet Hell*](https://vgmdb.net/album/73941).
 ZUN composed the original for *Touhou 6 — Embodiment of Scarlet Devil*.
