@@ -73,21 +73,30 @@ The [orthographic camera](../scripts/world.gd) looks down at the XZ plane.
 Keep hits on that plane so players can judge gaps between shots. Put depth in
 the scenery underneath, the bank of the bee on a turn and the shield around it.
 
-The [scaffold](../scripts/player.gd) currently lets the player leave the screen
-and aims along the last movement direction. It has a timed shield visual, with
-no damage or charge system yet. The [model preview](../model_preview.tscn) shows
-the enemy bees, beetles and Satanbug. Enemy behavior, scoring, upgrades, lives
-and boss encounters are still to come.
+## Current playable build
+
+The [run controller](../scripts/run.gd) uses the XNA encounter times, weighted
+scores and beetle splits described above. The [player](../scripts/player.gd)
+stays in a fixed 16:9 arena and fires up-screen while banking into turns.
+The shield stores four seconds of charge. A full refill takes 16 seconds.
+Running it empty locks it until the refill finishes. Respawn protection lasts
+four seconds and does not consume charge.
+
+The first balance pass adds one sting at **20, 40, 60 and 80** kills on one life.
+The outer shots fan out from level three. The [bugs](../scripts/bug.gd) use
+small circular hit areas; each Satanbug has an oval body and two separate
+claws. Bosses alternate between wide volleys and aimed shots. The twins stay
+in separate lanes so the player can fly through the middle.
 
 The [finale preview](../finale_preview.tscn) uses the game camera and player.
 Each [final Satanbug](../models/final_satanbug.tscn) scales the original model
 by 1.75. The two bosses span about six player wingspans each, leaving just over
 two wingspans between the claws during the idle animation.
 
-**First playtest:** bound movement to the visible area, fire up-screen and
-add a splitting beetle. Hold fire, dodge sideways, then line up with a fragment.
-Can you tell which gap is safe and where the next sting will land from the
-angled camera?
+**Playtest:** Hold fire as the first beetle splits, dodge sideways, then line
+up with a fragment. Can you tell which gap is safe? Track when the first
+upgrade arrives and how often a player recovering from a death can defeat the
+twins with the basic weapon.
 
 ## Engine shortlist (historic)
 

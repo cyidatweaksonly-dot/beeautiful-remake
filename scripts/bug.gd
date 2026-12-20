@@ -1,0 +1,116 @@
+class_name Bug
+extends Node3D
+## A bug's origin is on the playfield. Its art can hover above that point.
+
+enum Kind { SMALL, LARGE, YELLOW, RED, BOSS, TWIN }
+
+const MODELS := [
+	preload("res://models/small_beetle.glb"),
+	preload("res://models/large_beetle.glb"),
+	preload("res://models/yellow_bee.glb"),
+	preload("res://models/red_bee.glb"),
+	preload("res://models/satanbug.glb"),
+	preload("res://models/final_satanbug.tscn"),
+]
+const HEALTH := [1, 3, 2, 1, 100, 155]
+const POINTS := [100, 200, 300, 300, 300, 300]
+const RADII := [0.40, 0.68, 0.43, 0.44]
+
+var kind: Kind
+var hp: int
+var velocity := Vector3.ZERO
+var lane := 0
+var escort := false
+var cooldown := 0.0
+var volleys := 0
+var contact_cooldown := 0.0
+var art: Node3D
+var _flash := 0.0
+var _base_scale := 1.0
+var _boss_scale := 1.0
+
+
+func _init(type: Kind, origin: Vector3, motion := Vector3.ZERO) -> void:
+	kind = type
+	position = origin
+	velocity = motion
+	hp = HEALTH[kind]
+	art = MODELS[kind].instantiate()
+	add_child(art)
+	if kind == Kind.TWIN:
+		lane = signi(roundi(position.x))
+		_boss_scale = art.get_node("Model").scale.x
+	else:
+		art.position.y = 1.45 if is_boss() else 0.42
+		art.get_node("AnimationPlayer").play(&"Idle")
+	if kind == Kind.YELLOW or kind == Kind.RED:
+		_base_scale = 1.18
+		art.scale = Vector3.ONE * _base_scale
+	cooldown = 1.6 if lane > 0 else 0.95
+
+
+func is_boss() -> bool:
+	return kind == Kind.BOSS or kind == Kind.TWIN
+
+
+func is_beetle() -> bool:
+	return kind == Kind.LARGE or kind == Kind.SMALL
+
+
+func step(delta: float, target: Vector3) -> void:
+	cooldown -= delta
+	contact_cooldown -= delta
+	if _flash > 0:
+		_flash = maxf(0, _flash - delta)
+		art.scale = Vector3.ONE * _base_scale * (1.0 + _flash * (0.14 if is_boss() else 1.25))
+
+	if is_boss():
+		var goal := clampf(target.x, -8.4, 8.4)
+		var rest_z := -2.45
+		if kind == Kind.TWIN:
+			# Each twin patrols its own half. Preserve a route between the pincers.
+			goal = lane * 6.35 + target.x * 0.052
+			rest_z = 0.45
+		position.z = move_toward(position.z, rest_z, 8.0 * delta)
+		position.x = move_toward(position.x, goal, 2.75 * delta)
+		return
+
+	if escort and position.z < 3.7:
+		# Fly between the twins until the red bee clears both sets of claws.
+		position.x = target.x * 0.052
+	elif not is_beetle():
+		var steering := 1.65 if kind == Kind.YELLOW else 2.35
+		var desired := clampf(target.x - position.x, -steering, steering)
+		if position.z < target.z:
+			velocity.x = move_toward(velocity.x, desired, 4.0 * delta)
+	rotation.y = atan2(velocity.x, velocity.z) * 0.6
+	position += velocity * delta
+	if position.z > 10.2 or absf(position.x) > 13.8:
+		queue_free()
+
+
+func can_fire(target: Vector3) -> bool:
+	if cooldown > 0:
+		return false
+	if is_boss():
+		return position.z >= (0.4 if kind == Kind.TWIN else -2.5)
+	return kind == Kind.YELLOW and position.z > -6.5 and position.z + 1.8 < target.z
+
+
+func touches(point: Vector3, margin: float) -> bool:
+	var p := Vector2(point.x - position.x, point.z - position.z)
+	if not is_boss():
+		return p.length_squared() <= (RADII[kind] + margin) ** 2
+
+	# Project the high body onto the flight plane. Separate claws leave the
+	# open space under each arm safe, even on the much larger final pair.
+	p /= _boss_scale
+	margin /= _boss_scale
+	var body := (p + Vector2(0, 0.77)) / (Vector2(1.57, 2.96) + Vector2.ONE * margin)
+	var claw := Vector2(absf(p.x), p.y) - Vector2(2.25, 1.39)
+	return body.length_squared() <= 1.0 or claw.length() <= 0.63 + margin
+
+
+func hurt(amount: int) -> void:
+	hp -= amount
+	_flash = 0.085

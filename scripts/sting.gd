@@ -1,14 +1,17 @@
+class_name Sting
 extends Node3D
-## A single venomous sting: flies in `direction`, frees itself after a lifetime.
 
-@export var speed := 18.0
-@export var lifetime := 1.4
+var velocity := Vector3.FORWARD * 19.0
+var hostile := false
 
-var direction := Vector3(0.0, 0.0, -1.0)
-var _age := 0.0
+
+func _ready() -> void:
+	$Bolt.visible = not hostile
+	$Venom.visible = hostile
+	rotation.y = atan2(velocity.x, velocity.z)
+
 
 func _physics_process(delta: float) -> void:
-	position += direction * speed * delta
-	_age += delta
-	if _age >= lifetime:
+	position += velocity * delta
+	if absf(position.x) > 13.0 or absf(position.z) > 10.0:
 		queue_free()

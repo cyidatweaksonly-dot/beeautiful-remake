@@ -1,41 +1,85 @@
+class_name PlayerBee
 extends Node3D
-## Jerry the bee. Moves on the XZ plane, fires stings, raises a shield.
+## Physical motion and hits stay on XZ. Only the artwork banks on turns.
 
-@export var speed := 7.0
+signal fired
+signal shield_raised
+
+const STING_SCENE := preload("res://sting.tscn")
+const START := Vector3(0, 0, 5.7)
+const MAX_CHARGE := 4.0
+const MAX_LEVEL := 5
+const KILLS_PER_LEVEL := 20
+const HIT_RADIUS := 0.31
+const SHIELD_RADIUS := 0.91
+
+@export var speed := 9.0
 @export var sting_interval := 0.12
 @export var bee: Node3D
 
-const STING_SCENE := preload("res://sting.tscn")
-
+var level := 1
+var charge := MAX_CHARGE
+var shielded := false
+var recovering := false
+var grace := 0.0
 var _sting_timer := 0.0
-var _shield_time := 0.0
-var _facing := Vector3(0.0, 0.0, -1.0)
+
 
 func _ready() -> void:
 	bee.get_node("AnimationPlayer").play(&"Idle")
 
+
+func respawn(protection: float) -> void:
+	position = START
+	visible = true
+	bee.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.42, 0))
+	level = 1
+	charge = MAX_CHARGE
+	grace = protection
+	shielded = false
+	recovering = false
+	$Shield.visible = protection > 0
+	_sting_timer = 0.0
+
+
 func _physics_process(delta: float) -> void:
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if dir.length() > 0.01:
-		var move := Vector3(dir.x, 0.0, dir.y).normalized()
-		_facing = move
-		bee.rotation.y = atan2(move.x, move.z)
-		position += move * speed * delta
+	position += Vector3(dir.x, 0, dir.y) * speed * delta
+	position.x = clampf(position.x, -11.45, 11.45)
+	position.z = clampf(position.z, -5.75, 7.85)
+	bee.rotation.z = move_toward(bee.rotation.z, dir.x * 0.39, delta * 3.1)
+	_update_shield(delta)
 
-	if Input.is_action_just_pressed("shield"):
-		_shield_time = 3.0
-	_shield_time = maxf(0.0, _shield_time - delta)
-
-	# Shield preview: the bee puffs up for the duration.
-	bee.scale = Vector3.ONE * (1.25 if _shield_time > 0.0 else 1.0)
-
-	_sting_timer = maxf(0.0, _sting_timer - delta)
+	_sting_timer = maxf(-delta, _sting_timer - delta)
 	if Input.is_action_pressed("fire") and _sting_timer <= 0.0:
 		_fire()
-		_sting_timer = sting_interval
+		_sting_timer += sting_interval
+
+
+func _update_shield(delta: float) -> void:
+	grace = maxf(0, grace - delta)
+	var was_shielded := shielded
+	shielded = Input.is_action_pressed("shield") and not recovering
+	if shielded:
+		if not was_shielded:
+			shield_raised.emit()
+		if grace <= 0:
+			charge = maxf(0, charge - delta)
+			if charge == 0:
+				recovering = true
+				shielded = false
+	else:
+		charge = minf(MAX_CHARGE, charge + delta * 0.25)
+		if charge >= MAX_CHARGE:
+			recovering = false
+	$Shield.visible = shielded or grace > 0.8 or fmod(grace, 0.2) > 0.08
+
 
 func _fire() -> void:
-	var sting: Node3D = STING_SCENE.instantiate()
-	sting.position = position + bee.position + _facing * 0.72 * bee.scale.x
-	sting.direction = _facing
-	get_parent().add_child(sting)
+	for i in level:
+		var offset := i - (level - 1) * 0.5
+		var sting: Sting = STING_SCENE.instantiate()
+		sting.position = position + bee.position + Vector3(offset * 0.22, 0, -0.66)
+		sting.velocity = Vector3(offset * (1.9 if level >= 3 else 0.0), 0, -18.0 - level)
+		$"../Shots".add_child(sting)
+	fired.emit()

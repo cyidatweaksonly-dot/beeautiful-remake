@@ -14,22 +14,22 @@ const BINDINGS := {
 	"move_left": {
 		"keys": [KEY_A, KEY_LEFT],
 		"axes": [[JOY_AXIS_LEFT_X, -1.0]],
-		"buttons": [],
+		"buttons": [JOY_BUTTON_DPAD_LEFT],
 	},
 	"move_right": {
 		"keys": [KEY_D, KEY_RIGHT],
 		"axes": [[JOY_AXIS_LEFT_X, 1.0]],
-		"buttons": [],
+		"buttons": [JOY_BUTTON_DPAD_RIGHT],
 	},
 	"move_up": {
 		"keys": [KEY_W, KEY_UP],
 		"axes": [[JOY_AXIS_LEFT_Y, -1.0]],
-		"buttons": [],
+		"buttons": [JOY_BUTTON_DPAD_UP],
 	},
 	"move_down": {
 		"keys": [KEY_S, KEY_DOWN],
 		"axes": [[JOY_AXIS_LEFT_Y, 1.0]],
-		"buttons": [],
+		"buttons": [JOY_BUTTON_DPAD_DOWN],
 	},
 	"fire": {
 		"keys": [KEY_SPACE],

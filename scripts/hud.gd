@@ -1,0 +1,206 @@
+extends Node2D
+## All screen artwork uses the same 1280 × 720 frame as the playfield.
+
+const INK := Color("142235")
+const HONEY := Color("ffce42")
+const CREAM := Color("fff6d9")
+const MINT := Color("63eff1")
+const RED := Color("ff5268")
+const BUTTON := Rect2(463, 482, 354, 64)
+
+@onready var game: BeeRun = $"../Run"
+@onready var camera: Camera3D = $"../Camera3D"
+
+var _font := FontVariation.new()
+var _display := FontVariation.new()
+var _effects: Array[Dictionary] = []
+var _banner := ""
+var _banner_time := 0.0
+var _pad := false
+
+
+func _ready() -> void:
+	_font.base_font = ThemeDB.fallback_font
+	_font.variation_embolden = 0.55
+	_font.spacing_glyph = 1
+	_display.base_font = ThemeDB.fallback_font
+	_display.variation_embolden = 1.5
+	_display.variation_transform = Transform2D(Vector2(1, 0.13), Vector2.DOWN, Vector2.ZERO)
+	_pad = not Input.get_connected_joypads().is_empty()
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func _fit() -> void:
+	var view := get_viewport().get_visible_rect().size
+	if view.x <= 0 or view.y <= 0:
+		return
+	scale = Vector2.ONE * minf(view.x / 1280.0, view.y / 720.0)
+	position = view * 0.5 - Vector2(640, 360) * scale
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton:
+		_pad = true
+	elif event is InputEventKey:
+		_pad = false
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if BUTTON.has_point(to_local(event.position)):
+			if game.state == BeeRun.State.PAUSED:
+				game.set_paused(false)
+			elif game.state != BeeRun.State.PLAYING:
+				game.start()
+
+
+func clear() -> void:
+	_banner_time = 0
+	_effects.clear()
+
+
+func announce(message: String) -> void:
+	_banner = message
+	_banner_time = 1.45
+
+
+func burst(world: Vector3, points: int) -> void:
+	var center := to_local(camera.unproject_position(world))
+	if points > 0:
+		for effect in _effects:
+			if effect.points > 0 and effect.age < 0.24 and center.distance_to(effect.pos) < 64:
+				effect.points += points
+				effect.age = 0.0
+				return
+	_effects.append({ "pos": center, "points": points, "age": 0.0 })
+
+
+func _process(delta: float) -> void:
+	if game.state == BeeRun.State.PLAYING:
+		_banner_time -= delta
+		for i in range(_effects.size() - 1, -1, -1):
+			_effects[i].age += delta
+			if _effects[i].age > (0.18 if _effects[i].points == 0 else 0.58):
+				_effects.remove_at(i)
+	queue_redraw()
+
+
+func _text(value: String, x: float, y: float, size: int, color: Color, outline := 0) -> void:
+	var point := Vector2(x - 620, y)
+	if outline > 0:
+		draw_string_outline(_font, point, value, HORIZONTAL_ALIGNMENT_CENTER, 1240, size, outline, INK)
+	draw_string(_font, point, value, HORIZONTAL_ALIGNMENT_CENTER, 1240, size, color)
+
+
+func _title(value: String, y: float, size: int) -> void:
+	var point := Vector2(0, y)
+	for layer in [12, 6, 0]:
+		var pos := point + Vector2(0, layer)
+		var color := HONEY if layer == 0 else Color("c96523")
+		draw_string_outline(_display, pos, value, HORIZONTAL_ALIGNMENT_CENTER, 1280, size, 16, INK)
+		draw_string(_display, pos, value, HORIZONTAL_ALIGNMENT_CENTER, 1280, size, color)
+
+
+func _panel(rect: Rect2, color: Color, bevel: float) -> void:
+	var p := rect.position
+	var d := rect.size
+	draw_colored_polygon(PackedVector2Array([
+		p + Vector2(bevel, 0), p + Vector2(d.x - bevel, 0), p + Vector2(d.x, d.y * 0.5),
+		p + Vector2(d.x - bevel, d.y), p + Vector2(bevel, d.y), p + Vector2(0, d.y * 0.5)
+	]), color)
+
+
+func _prompt(value: String) -> void:
+	_panel(BUTTON.grow(6), INK, 26)
+	_panel(BUTTON, HONEY, 23)
+	_text(value, 640, 523, 23, INK)
+	var hints := "WASD / ARROWS   Move      SPACE   Fire      SHIFT   Shield      ESC   Pause"
+	if _pad:
+		hints = "STICK / D-PAD   Move      A   Fire      B   Shield      START   Pause"
+	_text(hints, 640, 649, 18, CREAM, 5)
+
+
+func _draw() -> void:
+	# Mask the area outside the playfield at non-widescreen aspect ratios.
+	var pad := position / scale
+	if pad.x > 0.01:
+		draw_rect(Rect2(-pad.x, 0, pad.x, 720), INK)
+		draw_rect(Rect2(1280, 0, pad.x, 720), INK)
+	if pad.y > 0.01:
+		draw_rect(Rect2(0, -pad.y, 1280, pad.y), INK)
+		draw_rect(Rect2(0, 720, 1280, pad.y), INK)
+	if game.state == BeeRun.State.TITLE:
+		_title("BEEAUTIFUL", 395, 108)
+		_prompt("PRESS A TO FLY" if _pad else "PRESS SPACE TO FLY")
+		return
+	_draw_effects()
+	_draw_status()
+	if game.state != BeeRun.State.PLAYING:
+		draw_rect(Rect2(-1280, -720, 3840, 2160), Color(0.03, 0.065, 0.13, 0.72))
+		var button := "A" if _pad else "SPACE"
+		if game.state == BeeRun.State.PAUSED:
+			_title("PAUSED", 301, 90)
+			_prompt("START TO RESUME" if _pad else "ESC TO RESUME")
+		else:
+			var win := game.state == BeeRun.State.WON
+			_title("VICTORY!" if win else "GAME OVER", 283, 87)
+			if win:
+				_text("KRAMER HUGS YOU DEARLY!", 640, 361, 26, CREAM)
+			_text("SCORE   %06d" % game.score, 640, 417, 32, HONEY)
+			_prompt("%s TO PLAY AGAIN" % button)
+
+
+func _draw_status() -> void:
+	draw_rect(Rect2(0, 0, 1280, 56), Color("101e2ff2"))
+	draw_rect(Rect2(0, 56, 1280, 2), Color("ffffff38"))
+	_text("SCORE", 58, 34, 15, HONEY)
+	_text("%06d" % game.score, 166, 38, 26, CREAM)
+	for i in BeeRun.LIVES:
+		var center := Vector2(268 + 31 * i, 28)
+		var color := RED if i < game.lives else Color("3c4b60")
+		draw_circle(center + Vector2(-5, -4), 6.5, color, true, -1, true)
+		draw_circle(center + Vector2(5, -4), 6.5, color, true, -1, true)
+		draw_colored_polygon(PackedVector2Array([
+			center + Vector2(-11, -1), center + Vector2(11, -1), center + Vector2(0, 11)
+		]), color)
+	if game.time_to_boss() <= BeeRun.WARNING_TIME:
+		var nameplate := "TWIN SATANBUGS" if game.stage == BeeRun.Stage.SWARM else "SATANBUG"
+		_panel(Rect2(453, 8, 374, 39), Color("9d2039"), 16)
+		_text("%s  IN  %02d" % [nameplate, ceili(game.time_to_boss())], 640, 35, 19, CREAM)
+	elif game.stage == BeeRun.Stage.GUARD and game.bosses.is_empty():
+		_text("WAVE 02  IN  %02d" % ceili(BeeRun.NEXT_WAVE - game.elapsed), 640, 35, 19, HONEY)
+	else:
+		var wave := ["WAVE 01", "SATANBUG", "WAVE 02", "TWIN SATANBUGS"]
+		_text(wave[game.stage], 585, 35, 17, HONEY)
+		_text("%02d:%02d" % [floori(game.elapsed / 60.0), int(game.elapsed) % 60], 732, 35, 19, CREAM)
+	var player := game.player
+	_text("STING  ×%d" % player.level, 924, 28, 17, HONEY)
+	var kills := game.streak % PlayerBee.KILLS_PER_LEVEL
+	var progress := 1.0 if player.level == PlayerBee.MAX_LEVEL else float(kills) / PlayerBee.KILLS_PER_LEVEL
+	draw_rect(Rect2(868, 37, 112, 5), Color("485167"))
+	draw_rect(Rect2(868, 37, 112 * progress, 5), HONEY)
+	var charge := player.charge / PlayerBee.MAX_CHARGE
+	_text("RECHARGE" if player.recovering else "SHIELD", 1056, 34, 15, MINT)
+	for i in 10:
+		var rect := Rect2(1116 + i * 14, 19, 11, 18)
+		draw_rect(rect, Color("354961"))
+		rect.size.x *= clampf(charge * 10 - i, 0, 1)
+		draw_rect(rect, Color("44869b") if player.recovering else MINT)
+	for boss in game.bosses:
+		var left := 640.0 + boss.lane * 326.0 - 208.0
+		draw_rect(Rect2(left - 3, 50, 422, 14), INK)
+		draw_rect(Rect2(left, 53, 416.0 * boss.hp / Bug.HEALTH[boss.kind], 8), RED)
+	if _banner_time > 0:
+		_text(_banner, 640, 134, 28, HONEY, 8)
+
+
+func _draw_effects() -> void:
+	for effect in _effects:
+		var t: float = effect.age / (0.18 if effect.points == 0 else 0.58)
+		var p: Vector2 = effect.pos
+		var tint := HONEY if effect.points > 0 else (RED if effect.points < 0 else CREAM)
+		var radius := 16.0 if effect.points == 0 else 57.0
+		tint.a = 1.0 - t
+		for i in 8:
+			var dir := Vector2.RIGHT.rotated(i * TAU / 8 + 0.24)
+			draw_line(p + dir * radius * t, p + dir * radius * (t + 0.26), tint, 3, true)
+		if effect.points > 0:
+			_text("+%d" % effect.points, p.x, p.y - t * 48, 19, HONEY, 5)

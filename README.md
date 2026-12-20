@@ -2,6 +2,8 @@
 
 A 2026 revival of **Beeautiful** (2015, C#/XNA) — [original repo](https://github.com/chrismcfee/Beeautiful).
 
+[![Beeautiful title screen with the goggle-wearing player bee flying over a meadow](docs/title.png)](#play)
+
 ## The premise (preserved verbatim from the 2015 README)
 
 Jerry Seinfeld, once a proud actor, has been captured by the cruel insect goddess and
@@ -24,17 +26,31 @@ Will Jerry make it out alive? **His fate is in your hands.**
 - We want **joystick / gamepad support** — no more keyboard-only controls.
 - The mechanics are small; the premise is timeless. The source of truth is the README.
 
-## Controls (target)
+## Play
+
+Open `project.godot` in **Godot 4.8** (standard build). Let the editor import
+the models, press **F5**, then press **Space** or **A** on the title screen.
+The same buttons start a new run after victory or game over.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
 | Move | WASD / arrows | Left stick or D-pad |
-| Fire sting | Space | A / Cross |
-| Shield | Shift | B / Circle (hold) |
-| Pause | Esc | Start |
+| Fire up-screen | Hold Space | Hold A / Cross |
+| Shield | Hold Shift | Hold B / Circle |
+| Pause / resume | Esc | Start |
 
-Mapping should be configurable; **any** controller the OS exposes (XInput / evdev / SDL
-GameController) should work without a config file.
+**Watch the blue beetles.** They block enemy shots. Destroy a large one and
+it breaks into two to five smaller ones. Yellow bees steer toward you and
+shoot straight down. Red bees dive through the boss fights.
+
+- Every 20 kills on the same life adds a sting to your volley, up to five.
+  The gold bar under **STING** tracks progress toward the next upgrade.
+- The shield absorbs shots and hurts bugs on contact. You have four seconds of
+  charge. Release it to recharge; empty it and you must wait for a full refill.
+- A hit costs a life and resets your weapon. You keep your score and get a
+  fresh shield and four seconds of protection. The fifth death ends the run.
+- Survive the first Satanbug, then take on the two giants together. Watch the
+  countdown and the red health bars.
 
 ## Tech
 
@@ -42,18 +58,15 @@ GameController) should work without a config file.
 distortion). See [design notes](docs/DESIGN.md) for how the original played
 and where the remake differs.
 
-## Running
+From the project directory:
 
-1. Install Godot 4.8 (standard build).
-2. Open `project.godot` in the editor, or run `godot --editor --path .` from this directory.
-3. Press **F5** (Play).
+```sh
+godot --headless --import --path .
+godot --path .
+```
 
-## What works in the scaffold
-
-Move the bee with WASD, arrows or the left stick. Hold Space or A
-to fire in the last movement direction. Tap Shift or B to preview the shield
-for three seconds. [Input setup](scripts/input_setup.gd) registers the bindings
-at startup. D-pad movement and pause are still pending.
+After importing, run the [gameplay checks](tests/gameplay.gd) with
+`godot --headless --fixed-fps 60 --script res://tests/gameplay.gd`.
 
 ## 3D models
 
@@ -69,7 +82,6 @@ the project directory with `godot --path . res://model_preview.tscn`.
 
 Click a model to inspect it, drag to rotate, use Left/Right
 to browse and press Esc to see the lineup again. Sizes are adjusted for display.
-Only the player appears in the main scene so far.
 
 Each [GLB](models/) faces +Z and includes vertex colors and a looping `Idle`
 clip. The files can be edited directly in a 3D editor. To rebuild them from
@@ -80,11 +92,11 @@ the project root. This overwrites all six GLBs, including any manual edits.
 
 Double-click [finale_preview.tscn](finale_preview.tscn) and press **F6** to
 fly the player between the two oversized Satanbugs. The bosses animate in
-place for this [size comparison](docs/finale.png). Their attacks and hit
-detection are still to come.
+place for this [size comparison](docs/finale.png). Use **F5** for the live fight.
 
 ## Provenance
 
 Original: 2015, C# / XNA Game Studio, CSC427. Music in the original was ripped from
 *Touhou 6 — Embodiment of Scarlet Devil*. The remake should not ship copyrighted music;
-placeholder/original audio only.
+the [sound effects](scripts/sounds.gd) are synthesized at startup. There is
+no music in this build.
