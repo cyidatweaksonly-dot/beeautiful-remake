@@ -40,6 +40,20 @@ void fragment() {
 		ALBEDO = vec3(0.107, 0.081, 0.235) + vec3(0.043, 0.026, 0.075) * light
 				+ vec3(0.015, 0.052, 0.074) * mist + vec3(0.08, 0.0, 0.07) * verge;
 	} else if (zone == 4) {
+		vec2 facet = fract(vec2(p.x * 0.33 + p.y * 0.23, p.x * 0.33 - p.y * 0.23));
+		float plane = min(facet.x, facet.y) + 0.23 * step(facet.x, facet.y);
+		float vein = 1.0 - smoothstep(0.0, 0.018, min(facet.x, facet.y));
+		ALBEDO = vec3(0.038, 0.105, 0.204) + vec3(0.01, 0.05, 0.09) * light
+				+ vec3(0.021, 0.092, 0.115) * (plane + vein * (0.18 + verge));
+	} else if (zone == 5) {
+		// Anchor cobwebs to the sides, leaving the center open for enemy fire.
+		vec2 q = vec2(abs(p.x) - 11.4, mod(p.y + 7.0, 14.0) - 7.0);
+		float spokes = abs(sin(atan(q.y, q.x) * 6.0));
+		float thread = abs(fract(length(q) * (1.0 + 0.035 * spokes) * 0.84) - 0.5);
+		float silk = 1.0 - smoothstep(0.01, 0.047, min(thread, spokes * length(q) / 6.0));
+		ALBEDO = vec3(0.145, 0.058, 0.116) + vec3(0.038, 0.014, 0.032) * light
+				+ vec3(0.165, 0.125, 0.14) * silk * (1.0 - smoothstep(3.2, 7.0, length(q)));
+	} else if (zone == 6) {
 		vec2 stone = p + vec2(sin(p.y + light), sin(p.x * 1.57 + light)) * 0.46;
 		float crack = smoothstep(0.432, 0.505, hexagon(stone / 2.9));
 		float lava = (0.32 + verge) * crack * (0.84 + 0.16 * sin(scroll * 1.2 + p.x));

@@ -57,11 +57,13 @@ disabled during flight.
 Use the game’s own window for fullscreen. If Godot embeds the game in the
 editor, launch it separately with `godot --path .`.
 
-**Graphics:** Ray-traced shadows, stage lighting, ambient occlusion and bloom
-all start **off**. Open **Graphics** from the title, pause or results screen.
+**Graphics:** Ray-traced shadows, stage lighting, ambient occlusion, bloom
+and enemy explosions all start **off**. Enable **Enemy explosions** to see
+defeated bugs tumble into colored shards and bosses erupt in shockwaves.
+Open **Graphics** from the title, pause or results screen.
 Click a row, or select it with Up/Down or the D-pad and toggle with Space
 or A. Changes apply immediately and save locally in `user://graphics.cfg`.
-Inside Graphics, **R / X** resets all four effects to off and **Esc / B**
+Inside Graphics, **R / X** resets all effects to off and **Esc / B**
 returns to the previous menu.
 
 **Watch the blue beetles.** They block enemy shots. Destroy a large one and
@@ -73,16 +75,17 @@ at you. Give them room and slip between the shots as the fan opens up.
 - The shield absorbs shots and hurts bugs on contact. You have four seconds of
   charge. Release it to recharge; empty it and you must wait for a full refill.
 - A hit costs a life and resets your weapon. You keep your score and get a
-  fresh shield and four seconds of protection. The fifth death ends the run.
+  fresh shield and four seconds of protection. The run ends at zero lives.
 - Satanbug sweeps the sky with his mouth, then aims a burst from each claw.
   Sidestep when a burst starts and line up the center of your volley for
   extra damage. Watch for diving red bees between the twins.
 
 ## Campaign
 
-Five lives have to last the whole flight. Each new level refills your shield.
-You keep your score, kill streak and stings between levels. The line beneath
-the HUD fills as the wave progresses. A boss stays until you take it down.
+Start with **five lives** and earn a **1UP** for every level you clear, even
+if you still have all five. The next intro or victory screen shows your new
+total. Each new level refills your shield and keeps your score, kill streak
+and stings. The line beneath the HUD fills as the wave progresses.
 
 | Level | What to watch for |
 |---|---|
@@ -90,11 +93,13 @@ the HUD fills as the wave progresses. A boss stays until you take it down.
 | 02 · Lily Pond | Beetles cross from alternating banks. Let them intercept the yellow bees’ shots. |
 | 03 · Amber Hive | Follow the gap in the rows of bugs. **Satanbug** arrives at 3:16 on the game clock. |
 | 04 · Moonlit Grove | Dodge weaving beetles for 64 seconds after defeating Satanbug. **Queen Luna** fires rings from both wings and adds aimed shots at half health. |
-| 05 · Cinder Rift | Defeat Luna and the three-second intro leads straight to the **Satanbug reprise**. The surviving twin adds Luna’s ring to his mouth attack. |
+| 05 · Crystal Cavern | Pairs of skimmers cross from alternating sides. Follow **Prismwing** through a figure eight and dodge the sweeping fans from its wings. |
+| 06 · Briar Hollow | Spinners hang in place for two rings, then drop. Look for the moving gap in **Thorn Weaver**’s diagonal rows. |
+| 07 · Cinder Rift | The three-second intro leads straight to the **Satanbug reprise**. The surviving twin adds Luna’s ring to his mouth attack. |
 
 **Defeat both giant Satanbugs to win.** There’s no time limit on any boss fight.
 
-![The five levels in play, from Clover Meadow to the giant Satanbug twins in Cinder Rift](docs/campaign.png)
+![All seven levels, from Clover Meadow through Crystal Cavern and Briar Hollow to the twins in Cinder Rift](docs/campaign.png)
 
 ## Tech
 
@@ -116,7 +121,7 @@ Use `godot --path . --print-fps` to measure the frame rate on your display.
 
 The optional [shadow shader](shaders/ray_shadows.gdshader) traces rays from
 the ground toward a disk of sky. It uses ellipsoids fitted to animated bodies,
-wings and claws. This runs in the Compatibility renderer on regular GPU shader
+wings, legs and claws. This runs in the Compatibility renderer on regular GPU shader
 cores and requires no dedicated ray-tracing hardware.
 
 After importing, run the [gameplay checks](tests/gameplay.gd) with
@@ -131,7 +136,7 @@ Manage Export Templates**. On Linux, run `./tools/package_windows.sh` with
 notices, runs the gameplay checks against each exported game's data and
 writes two packages to `dist/`:
 
-- `Beeautiful-Windows-x64-NoMusic.zip` includes all five levels and sound
+- `Beeautiful-Windows-x64-NoMusic.zip` includes all seven levels and sound
   effects, with no music. Use this one for sharing unless you have permission
   to distribute the Satanbug recording.
 - `Beeautiful-Windows-x64.zip` includes the full [soundtrack](#soundtrack).
@@ -142,7 +147,7 @@ The builds are unsigned, so Windows may display a publisher warning.
 
 ## 3D models
 
-![Player bee, yellow and red bees, small and large beetles, Satanbug and Queen Luna in the Godot preview](docs/models.png)
+![The player, six regular enemies and four bosses in the Godot model preview](docs/models.png)
 
 **F6 runs the active scene tab.** Stop any running scene with **F8**, then
 double-click [model_preview.tscn](model_preview.tscn) in Godot's **FileSystem**
@@ -158,7 +163,7 @@ to browse and press Esc to see the lineup again. Sizes are adjusted for display.
 Each [GLB](models/) faces +Z and includes vertex colors and a looping `Idle`
 clip. The files can be edited directly in a 3D editor. To rebuild them from
 the [Python source](tools/models/), run `python3 tools/models/build.py` from
-the project root. This overwrites all seven GLBs, including any manual edits.
+the project root. This overwrites all eleven GLBs, including any manual edits.
 
 ### Finale preview
 
@@ -179,9 +184,13 @@ launch and level-clear sounds. Pausing also pauses the music.
 | [Amber Hive](audio/amber_hive.ogg) | 1:12 | Fast brass riff and picked bass |
 | [Moonlit Grove](audio/moonlit_grove.ogg) | 1:04 | Flute over a rippling bell pattern |
 | [Queen Luna](audio/queen_luna.ogg) | 0:43.52 | The Grove melody returns as a faster string duet |
+| [Crystal Cavern](audio/crystal_cavern.ogg) | 1:00 | Chime melody over a syncopated bass line |
+| [Prismwing](audio/prismwing.ogg) | 0:34.56 | Brass takes over the Cavern melody |
+| [Briar Hollow](audio/briar_hollow.ogg) | 1:04 | Keyboard melody with offbeat chord accents |
+| [Thorn Weaver](audio/thorn_weaver.ogg) | 0:32.64 | Strings and picked bass revisit the Hollow |
 
-Queen Luna and [Satanbug](audio/satanbug.ogg) have separate looping boss
-themes. Both Satanbug fights use the same recording, which keeps playing
+Each boss has a looping theme. Both [Satanbug](audio/satanbug.ogg)
+fights use the same recording, which keeps playing
 when the first twin falls. See [how to edit and render the music](docs/DESIGN.md#music).
 
 ## Credits
@@ -190,7 +199,7 @@ when the first twin falls. See [how to edit and render the music](docs/DESIGN.md
 
 **Daniel Mallon** created the original sprites for [*Beeautiful* (2015)](https://github.com/chrismcfee/Beeautiful).
 
-**Original stage and Queen Luna music:** [Score and synthesizer](tools/music/).
+**Original stage, Queen Luna, Prismwing and Thorn Weaver music:** [Score and synthesizer](tools/music/).
 
 **Satanbug music:** [“U.N. Owen Was Her?”](https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R)
 from RichaadEB’s [*Bullet Hell*](https://vgmdb.net/album/73941).

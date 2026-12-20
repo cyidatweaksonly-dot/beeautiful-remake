@@ -6,9 +6,11 @@ const OPTIONS := {
 	&"lighting": ["Stage lighting", "Colored light from the scenery and shield"],
 	&"occlusion": ["Ambient occlusion", "Shading along the edges of bugs and scenery"],
 	&"bloom": ["Bloom", "A soft glow around bright colors"],
+	&"explosions": ["Enemy explosions", "Tumbling bugs, flying shards and boss shockwaves"],
 }
 const LIGHT_COLORS := [
-	Color("ffe37d"), Color("6cdfff"), Color("ff9a34"), Color("a687ff"), Color("ff502b")
+	Color("ffe37d"), Color("6cdfff"), Color("ff9a34"), Color("a687ff"),
+	Color("42ffe5"), Color("ff72aa"), Color("ff502b")
 ]
 
 @onready var _environment: Environment = $"../Camera3D".environment
@@ -116,7 +118,8 @@ func _set_shadows(active: bool) -> void:
 func _add_shadows(actor: Node) -> void:
 	for part: MeshInstance3D in actor.find_children("*", "MeshInstance3D", true, false):
 		var name_lower := part.name.to_lower()
-		if name_lower != "body" and "wing" not in name_lower and not name_lower.begins_with("claw"):
+		if name_lower != "body" and "wing" not in name_lower \
+				and not name_lower.begins_with("claw") and not name_lower.begins_with("leg"):
 			continue
 		var bounds := part.get_aabb()
 		var shadow := MeshInstance3D.new()

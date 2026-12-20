@@ -18,16 +18,20 @@ with five lives and zero score. Both buttons are also on the results screen.
 Alt+F4 closes the game at any time.
 
 Graphics is available from the title, pause and results screens. Ray-traced
-shadows, stage lighting, ambient occlusion and bloom all start off. Click a
-row or use Up/Down or the D-pad to select it and Space or A to toggle it.
-Changes save automatically. In Graphics, R or X resets all four effects to
-off. Esc or B returns to the previous menu.
+shadows, stage lighting, ambient occlusion, bloom and enemy explosions all
+start off. Click a row or use Up/Down or the D-pad to select it and Space
+or A to toggle it. Changes save automatically. In Graphics, R or X resets
+all effects to off. Esc or B returns to the previous menu.
 
-You have five lives for five levels. Defeat both giant Satanbugs to win.
+Start with five lives. Every level you clear earns a 1UP, even above five.
+The next intro or victory screen shows the new total. Defeat both giant
+Satanbugs in level seven to win.
 
 * Blue beetles block enemy shots. Large ones split into smaller targets.
 * Every 20 kills in one life adds a sting to your volley, up to five.
 * Release the shield to recharge. If it runs dry, wait for a full charge.
+* Skimmers cross Crystal Cavern in pairs. Watch both sides for the next pair.
+* In Briar Hollow, move out from under a spinner after its second ring.
 
 For feedback, please mention the level, your score and which controls
 you used. If something goes wrong, a screenshot is helpful.
@@ -36,7 +40,7 @@ Credits
 Game by Christopher McFee
 Creative Director: Michał Pando
 Original 2015 sprites by Daniel Mallon
-Original stage and Queen Luna themes (when included): Beeautiful Remake
+Stage, Queen Luna, Prismwing and Thorn Weaver themes: Beeautiful Remake
 Satanbug theme (when included): "U.N. Owen Was Her?" from Bullet Hell,
 composed by ZUN, arranged and performed by RichaadEB. This composition
 and recording are separate from the game license.

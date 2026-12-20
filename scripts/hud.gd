@@ -23,6 +23,7 @@ var _display := FontVariation.new()
 var _effects: Array[Dictionary] = []
 var _banner := ""
 var _banner_time := 0.0
+var _one_up := false
 var _pad := false
 
 
@@ -112,7 +113,7 @@ func _set_graphics_open(value: bool) -> void:
 
 
 func _graphics_row(index: int) -> Rect2:
-	return Rect2(320, 333 + 70 * index, 640, 59)
+	return Rect2(320, 320 + 58 * index, 640, 49)
 
 
 func _click_graphics(point: Vector2) -> void:
@@ -143,13 +144,37 @@ func graphics_input() -> void:
 
 
 func clear() -> void:
+	_one_up = false
 	_banner_time = 0
 	_effects.clear()
+
+
+func show_one_up() -> void:
+	_one_up = true
 
 
 func announce(message: String) -> void:
 	_banner = message
 	_banner_time = 1.45
+
+
+func defeat(world: Vector3, points: int, bug: Bug) -> void:
+	var boss := bug.is_boss()
+	if graphics.enabled.explosions:
+		var tint := HONEY
+		match bug.kind:
+			Bug.Kind.SMALL, Bug.Kind.LARGE: tint = Color("5acaff")
+			Bug.Kind.LUNA, Bug.Kind.SKIMMER, Bug.Kind.PRISMWING: tint = MINT
+			Bug.Kind.SPINNER, Bug.Kind.WEAVER: tint = Color("ff79b5")
+			Bug.Kind.RED, Bug.Kind.BOSS, Bug.Kind.TWIN: tint = Color("ff6833")
+		var radius := 75.0 if bug.kind == Bug.Kind.LARGE else 51.0
+		if boss:
+			radius = 205.0 if bug.kind == Bug.Kind.TWIN else 153.0
+		# Every kill gets a blast, even when nearby score labels merge.
+		_effects.append({ "pos": to_local(camera.unproject_position(world)), "age": 0.0,
+				"duration": BeeRun.DEFEAT_TIME if boss else 0.46, "tint": tint, "radius": radius,
+				"boss": boss, "points": 0 })
+	burst(world, points, boss)
 
 
 func burst(world: Vector3, points: int, boss := false) -> void:
@@ -237,7 +262,7 @@ func _prompt(value: String) -> void:
 func _draw_graphics() -> void:
 	if game.state != BeeRun.State.TITLE:
 		draw_rect(Rect2(0, 0, 1280, 720), Color("08132670"))
-	_title("GRAPHICS", 301, 42)
+	_title("GRAPHICS", 293, 36)
 	var i := 0
 	for option in graphics.OPTIONS:
 		var row := _graphics_row(i)
@@ -247,11 +272,11 @@ func _draw_graphics() -> void:
 		_panel(row.grow(3), HONEY if selected else (MINT if hover else Color("375779")), 23)
 		_panel(row, Color("24405a") if selected or hover else INK, 21)
 		var text: Array = graphics.OPTIONS[option]
-		draw_string(_font, row.position + Vector2(39, 25), text[0].to_upper(),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 19, CREAM)
-		draw_string(_font, row.position + Vector2(39, 46), text[1],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("bdd5e7"))
-		var chip := Rect2(row.position + Vector2(506, 13), Vector2(100, 33))
+		draw_string(_font, row.position + Vector2(39, 21), text[0].to_upper(),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 18, CREAM)
+		draw_string(_font, row.position + Vector2(39, 40), text[1],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("bdd5e7"))
+		var chip := Rect2(row.position + Vector2(506, 8), Vector2(100, 33))
 		_panel(chip, MINT if active else Color("415774"), 12)
 		var center := chip.get_center()
 		var ink := INK if active else CREAM
@@ -298,6 +323,7 @@ func _draw() -> void:
 			var win := game.state == BeeRun.State.WON
 			_title("VICTORY!" if win else "GAME OVER", 283, 87)
 			if win:
+				_draw_one_up(151)
 				_text("KRAMER HUGS YOU DEARLY!", 640, 361, 26, CREAM)
 			else:
 				_text("LEVEL %02d   /   %s" % [game.level_index + 1, game.level.name], 640, 361, 24, CREAM)
@@ -312,7 +338,8 @@ func _draw_intro() -> void:
 	var offset := 40.0 * (1.0 - minf(game.phase_time / 0.25, 1.0)) ** 2
 	var y := 195.0 - offset
 	draw_rect(Rect2(0, 58, 1280, 662), Color("101e2f40"))
-	# Link the five locations like cells in a honeycomb.
+	_draw_one_up(108)
+	# Link the locations like cells in a honeycomb.
 	var x := 640.0 - 32.0 * (count - 1)
 	draw_line(Vector2(x, y), Vector2(1280 - x, y), INK, 6)
 	for i in count:
@@ -327,8 +354,19 @@ func _draw_intro() -> void:
 	_text(game.level.hint, 640, 451 - offset, 20, CREAM)
 
 
-func _heart(x: float, full: bool) -> void:
-	var center := Vector2(x, 28)
+func _draw_one_up(y: float) -> void:
+	if not _one_up:
+		return
+	var badge := Rect2(505, y - 24, 270, 48)
+	_panel(badge.grow(3), HONEY, 20)
+	_panel(badge, INK, 18)
+	_heart(549, true, y)
+	_text("1UP", 601, y + 9, 26, HONEY)
+	_text("%d LIVES" % game.lives, 699, y + 7, 20, CREAM)
+
+
+func _heart(x: float, full: bool, y := 28.0) -> void:
+	var center := Vector2(x, y)
 	var color := RED if full else Color("3c4b60")
 	draw_circle(center + Vector2(-5, -4), 6.5, color, true, -1, true)
 	draw_circle(center + Vector2(5, -4), 6.5, color, true, -1, true)
@@ -342,7 +380,7 @@ func _draw_status() -> void:
 	draw_rect(Rect2(0, 56, 1280, 2), Color("ffffff38"))
 	_text("SCORE", 58, 34, 15, HONEY)
 	_text("%06d" % game.score, 166, 38, 26, CREAM)
-	if game.debug_lives:
+	if game.debug_lives or game.lives > BeeRun.LIVES:
 		_heart(296, game.lives > 0)
 		_text("×%d" % game.lives, 350, 38, 26, CREAM)
 	else:
@@ -378,7 +416,7 @@ func _draw_status() -> void:
 	for boss in game.bosses:
 		var center := 640.0 + boss.lane * 326.0
 		var max_hp: int = Bug.HEALTH[boss.kind]
-		var tint := MINT if boss.kind == Bug.Kind.LUNA else RED
+		var tint := MINT if boss.kind in [Bug.Kind.LUNA, Bug.Kind.PRISMWING] else RED
 		draw_rect(Rect2(center - 211, 53, 422, 26), INK)
 		draw_rect(Rect2(center - 208, 56, 416.0 * boss.hp / max_hp, 20), tint)
 		_text("%d / %d HP" % [boss.hp, max_hp], center, 72, 15, CREAM, 4)
@@ -390,6 +428,10 @@ func _draw_effects() -> void:
 	for effect in _effects:
 		var t: float = effect.age / effect.duration
 		var p: Vector2 = effect.pos
+		if effect.has("tint"):
+			if graphics.enabled.explosions:
+				_draw_explosion(p, t, effect.tint, effect.radius, effect.boss)
+			continue
 		if effect.boss:
 			_draw_boss_burst(p, t, effect.points)
 			continue
@@ -401,6 +443,43 @@ func _draw_effects() -> void:
 			draw_line(p + dir * radius * t, p + dir * radius * (t + 0.26), tint, 3, true)
 		if effect.points > 0:
 			_text("+%d" % effect.points, p.x, p.y - t * 48, 19, HONEY, 5)
+
+
+func _draw_explosion(p: Vector2, t: float, tint: Color, radius: float, boss: bool) -> void:
+	# Stagger the outer blasts while the boss spins, then detonate at the center.
+	if boss:
+		for i in 6:
+			var age := (t - i * 0.076) * 3.2
+			if age >= 0 and age < 1:
+				var offset := Vector2.RIGHT.rotated(i * 2.4) * radius * 0.65
+				_draw_blast(p + offset, age, tint, radius * 0.36)
+		t = (t - 0.44) / 0.56
+		if t < 0:
+			return
+	_draw_blast(p, t, tint, radius)
+	# Tumbling diamonds stay visually distinct from the round red projectiles.
+	var length := (1.0 - t) * (16 if boss else 8)
+	if length < 0.8:
+		return # Subpixel shards can collapse into a degenerate polygon.
+	for i in (18 if boss else 8):
+		var dir := Vector2.RIGHT.rotated(i * 2.4)
+		var reach := radius * (0.72 + 0.095 * (i % 5)) * (1.0 - (1.0 - t) ** 3)
+		var center := p + dir * reach + Vector2.DOWN * radius * t * t * 0.48
+		var tip := dir.rotated(t * (i % 3 + 1) * 3.0) * length
+		var side := tip.orthogonal() * 0.45
+		draw_colored_polygon(PackedVector2Array([center + tip, center + side, center - tip, center - side]),
+				tint if i % 3 else CREAM)
+
+
+func _draw_blast(p: Vector2, t: float, tint: Color, radius: float) -> void:
+	var fade := 1.0 - t
+	var r := radius * (1.0 - fade * fade)
+	draw_arc(p, r, 0, TAU, 40, Color(tint, fade), 1.0 + 5.0 * fade, true)
+	for i in 6:
+		var center := p + Vector2.RIGHT.rotated(i * TAU / 6) * r * 0.45
+		draw_circle(center, radius * 0.26 * fade, Color(tint, fade * 0.72))
+	if t < 0.52:
+		draw_circle(p, radius * 0.34 * (1.0 - t / 0.52), CREAM)
 
 
 func _draw_boss_burst(p: Vector2, t: float, points: int) -> void:

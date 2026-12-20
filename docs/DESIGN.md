@@ -43,7 +43,7 @@ an earlier demo.
 2. **Sting**: rapid-fire venomous shots. Starts at level 1 (slow, tiny, minuscule damage).
    Levels up after **20 fresh kills**; fully leveled = **five** simultaneous superpowered stings.
 3. **Shield**: brief invincibility, then runs out.
-4. **Lives**: five chances before "his soul is lost forever".
+4. **Lives**: start with five chances before "his soul is lost forever".
 5. **Enemies**: bugs that don't like him or his show.
 6. **Boss**: **Satanbug** — defeating him restores Jerry's humanity.
 
@@ -55,9 +55,9 @@ The README governs the remake where the two accounts differ:
 - **Full power:** the [XNA volleys][volleys] go from one sting to one stronger
   sting, then two, then four (two straight and two diagonal). The remake
   delivers five.
-- **Five lives:** the [XNA loop][lives] checks for game over below zero but
-  advances boss encounters only above zero. End the run on the fifth death
-  to avoid leaving the player stranded at zero.
+- **Five starting lives:** the [XNA loop][lives] checks for game over below
+  zero but advances boss encounters only above zero. The remake ends the
+  run at zero and awards an extra life for each level cleared.
 
 ## New requirement: joystick support
 
@@ -79,8 +79,13 @@ the scenery underneath, the bank of the bee on a turn and the shield around it.
 The [run controller](../scripts/run.gd) tracks the level and the phase within
 it: introduction, wave, boss fight or boss defeat. The three-second introduction shows the
 route, location and a tip. Between levels, the field clears and Jerry returns
-to the starting position with a full shield. Lives, score, kills on the current
+to the starting position with a full shield. Score, kills on the current
 life and weapon upgrades carry over. Retry starts over in Clover Meadow.
+
+Clearing a level adds one life, including on the last level. The next intro
+or victory screen shows **1UP** and the new total. Above five lives the HUD
+switches from a row of hearts to a numeric count. The 99-life shortcut is
+available only in editor and debug builds.
 
 | Level | Wave time | Enemies and progression |
 |---|---:|---|
@@ -88,19 +93,24 @@ life and weapon upgrades carry over. Retry starts over in Clover Meadow.
 | Lily Pond | 64 s | Three beetles cross from one bank while a yellow bee fires from the opposite bank. The banks switch each formation. |
 | Amber Hive | 72 s | Rows of four leave a moving gap across five lanes. Red bees dive ahead of the row. The wave ends with Satanbug (440 HP). |
 | Moonlit Grove | 64 s | A faster swarm with more gunners and weaving beetles leads into Queen Luna (575 HP). |
+| Crystal Cavern | 60 s | Skimmers fly diagonally in pairs, firing across the field. Prismwing (600 HP) follows. |
+| Briar Hollow | 64 s | Spinners fire two offset rings before dropping straight down. Thorn Weaver (650 HP) guards the exit. |
 | Cinder Rift | — | The two giant Satanbugs (450 HP each) enter together after the introduction. Defeat both to win. |
 
 The HUD clock counts combat time. Satanbug arrives at 3:16. The Grove has
 its own timer, so you always get the full 64 seconds of swarm after his
-defeat. The last ten seconds of the Hive and Grove waves show a
-boss countdown. Boss fights have no time limit. Each boss shows its remaining
+defeat. Each wave that leads to a boss ends with a ten-second countdown.
+Boss fights have no time limit. Each boss shows its remaining
 HP and spins into a burst of sparks at zero. The surviving twin keeps fighting.
 When the last boss falls, the field clears and the combat clock stops for the
-1.1-second defeat animation before the next intro or victory.
+1.1-second defeat animation before the next intro or victory. The optional
+**Enemy explosions** setting adds staggered blasts to the boss animation
+and makes ordinary enemies tumble and scatter shards. Only the artwork
+survives the killing blow, so these effects cannot block shots or hurt Jerry.
 
 The [scenery](../scripts/landscape.gd)
 uses a separate random seed for each location so changes to the flower beds,
-lily pads, combs, mushrooms or lava rocks leave enemy spawns unchanged.
+lily pads, combs, mushrooms, crystals, vines or lava rocks leave enemy spawns unchanged.
 
 ### Combat
 
@@ -130,9 +140,16 @@ successive volleys. At half health she adds a seven-shot fan every other
 volley. In the reprise, the surviving Satanbug fires a ring at the start of
 each mouth sweep.
 
+[Prismwing and Thorn Weaver](../tools/models/guardians.py) each have a
+vulnerable body and two broad hit areas covering the wings or legs.
+Prismwing flies a figure eight and sweeps two nine-shot fans inward and
+outward. At half health it adds five aimed shots every third volley.
+Thorn Weaver pauses at the edges and fires crossing rows with a moving gap.
+It adds a ring every other volley, then every volley at half health.
+
 All hostile shots use the same 0.85 speed multiplier. The [gameplay checks](../tests/gameplay.gd)
-sample 20 seconds of fire in all four waves and three fights, and exercise
-level transitions, the two boss attack changes, music and victory.
+sample 20 seconds of fire in all six waves and five fights, and exercise
+level transitions, 1UP awards, explosions, boss attack changes, music and victory.
 
 The [finale preview](../finale_preview.tscn) uses the game camera and player.
 Each [final Satanbug](../models/final_satanbug.tscn) scales the original model
@@ -156,12 +173,12 @@ twins with the basic weapon.
 ## Music
 
 One music player handles the [soundtrack](../README.md#soundtrack).
-The four wave themes last 60, 64, 72 and 64 seconds. Each starts after the
+The six wave themes last 60, 64, 72, 64, 60 and 64 seconds. Each starts after the
 intro and plays through any boss warning. Boss music starts on entry and
 loops until the fight ends. Cinder Rift goes straight from the intro to the
-Satanbug reprise. The effects-only build omits all six recordings.
+Satanbug reprise. The effects-only build omits all ten recordings.
 
-The five original pieces use synthesized instruments and drums. Edit the
+The nine original pieces use synthesized instruments and drums. Edit the
 [score](../tools/music/score.py) to change the notes, chords and rhythms.
 The [renderer](../tools/music/build.py) sets the tempo from the bar count
 and duration. Queen Luna's theme uses two beats per 0.68-second ring attack.

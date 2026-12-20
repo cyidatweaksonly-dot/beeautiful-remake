@@ -4,7 +4,7 @@ extends Node
 
 enum State { TITLE, PLAYING, PAUSED, LOST, WON }
 enum Phase { INTRO, WAVE, BOSS, CLEAR }
-enum Level { MEADOW, POND, HIVE, GROVE, RIFT }
+enum Level { MEADOW, POND, HIVE, GROVE, CAVERN, HOLLOW, RIFT }
 
 const LEVELS := [
 	{ "name": "CLOVER MEADOW", "duration": 60.0, "boss": "", "color": Color("91f7ac"),
@@ -15,6 +15,10 @@ const LEVELS := [
 	  "hint": "Find the gap in each row. Watch for red divers." },
 	{ "name": "MOONLIT GROVE", "duration": 64.0, "boss": "QUEEN LUNA", "color": Color("dbacff"),
 	  "hint": "Watch the weaving beetles and Luna’s rings." },
+	{ "name": "CRYSTAL CAVERN", "duration": 60.0, "boss": "PRISMWING", "color": Color("7fffea"),
+	  "hint": "Dodge the skimmers as they cross the cavern." },
+	{ "name": "BRIAR HOLLOW", "duration": 64.0, "boss": "THORN WEAVER", "color": Color("ff95bb"),
+	  "hint": "Spinners fire twice before they drop." },
 	{ "name": "CINDER RIFT", "duration": 0.0, "boss": "SATANBUG REPRISE", "color": Color("ff9370"),
 	  "hint": "Satanbug returns. This time there are two." },
 ]
@@ -32,9 +36,16 @@ const WAVE_THEMES := {
 	Level.POND: "res://audio/lily_pond.ogg",
 	Level.HIVE: "res://audio/amber_hive.ogg",
 	Level.GROVE: "res://audio/moonlit_grove.ogg",
+	Level.CAVERN: "res://audio/crystal_cavern.ogg",
+	Level.HOLLOW: "res://audio/briar_hollow.ogg",
 }
-const SATANBUG_THEME := "res://audio/satanbug.ogg"
-const LUNA_THEME := "res://audio/queen_luna.ogg"
+const BOSS_THEMES := {
+	Level.HIVE: "res://audio/satanbug.ogg",
+	Level.GROVE: "res://audio/queen_luna.ogg",
+	Level.CAVERN: "res://audio/prismwing.ogg",
+	Level.HOLLOW: "res://audio/thorn_weaver.ogg",
+	Level.RIFT: "res://audio/satanbug.ogg",
+}
 
 @onready var player: PlayerBee = $"../Player"
 @onready var swarm: Node3D = $"../Swarm"
@@ -76,13 +87,13 @@ func _ready() -> void:
 	player.fired.connect(sounds.play.bind(&"sting"))
 	player.shield_raised.connect(sounds.play.bind(&"shield"))
 	# Load before combat. The effects-only export omits all of these files.
-	for path: String in WAVE_THEMES.values() + [SATANBUG_THEME, LUNA_THEME]:
-		if not ResourceLoader.exists(path):
+	for path: String in WAVE_THEMES.values() + BOSS_THEMES.values():
+		if _themes.has(path) or not ResourceLoader.exists(path):
 			continue
 		var theme := load(path) as AudioStreamOggVorbis
 		if theme:
 			# Wave scores fit their clocks; only untimed fights need to repeat.
-			theme.loop = path in [SATANBUG_THEME, LUNA_THEME]
+			theme.loop = path in BOSS_THEMES.values()
 			_themes[path] = theme
 
 
@@ -116,7 +127,7 @@ func quit_game(exit_code := 0) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	# Count releases: a quick second tap can be flagged as key repeat on X11.
-	if state == State.PLAYING or event.is_pressed():
+	if not OS.is_debug_build() or state == State.PLAYING or event.is_pressed():
 		return
 	var key := event as InputEventKey
 	if key.keycode == KEY_SHIFT or key.get_modifiers_mask() != KEY_MASK_SHIFT:
@@ -179,6 +190,7 @@ func _open_level(index: int) -> void:
 
 
 func _launch() -> void:
+	hud.clear()
 	player.set_physics_process(true)
 	if level.duration == 0:
 		_start_boss()
@@ -202,15 +214,21 @@ func _start_boss() -> void:
 	hud.clear()
 	phase = Phase.BOSS
 	phase_time = 0
-	_play_theme(LUNA_THEME if level_index == Level.GROVE else SATANBUG_THEME)
+	_play_theme(BOSS_THEMES[level_index])
+	_next_spawn = INF
 	match level_index:
 		Level.HIVE:
 			spawn(Bug.Kind.BOSS, 0, -11)
 			_next_spawn = 2.8
 		Level.GROVE:
 			spawn(Bug.Kind.LUNA, 0, -11)
-			_next_spawn = INF
 			sounds.play(&"luna")
+		Level.CAVERN:
+			spawn(Bug.Kind.PRISMWING, 0, -11)
+			sounds.play(&"wing")
+		Level.HOLLOW:
+			spawn(Bug.Kind.WEAVER, 0, -11)
+			sounds.play(&"pulse")
 		Level.RIFT:
 			spawn(Bug.Kind.TWIN, -6.35, -13)
 			spawn(Bug.Kind.TWIN, 6.35, -13)
@@ -218,14 +236,19 @@ func _start_boss() -> void:
 
 
 func _complete_level() -> void:
-	if not bosses.is_empty():
+	# Award once, after a timed wave or the last boss's defeat animation.
+	if state != State.PLAYING or not bosses.is_empty():
 		return
+	if phase != Phase.CLEAR and not (phase == Phase.WAVE and level.boss.is_empty()):
+		return
+	lives += 1
 	if level_index + 1 == LEVELS.size():
 		_clear_field()
 		hud.clear()
 		_finish(State.WON)
 	else:
 		_open_level(level_index + 1)
+	hud.show_one_up()
 
 
 func _finish(result: State) -> void:
@@ -309,6 +332,8 @@ func _spawn_wave() -> void:
 	match level_index:
 		Level.POND: _crossing()
 		Level.HIVE: _hive_row()
+		Level.CAVERN: _skimmers()
+		Level.HOLLOW: _spinners()
 		_: _swarm(level_index == Level.GROVE)
 	_formation += 1
 
@@ -339,6 +364,25 @@ func _hive_row() -> void:
 	_next_spawn = 1.24
 
 
+func _skimmers() -> void:
+	# Each pair cuts across the previous pair's wake. Stagger their crossing.
+	var side := 1 if _formation % 2 == 0 else -1
+	for i in 2:
+		spawn(Bug.Kind.SKIMMER, side * (8.4 + i * 2.3), -8.7 - i * 1.5, Vector3(-side * 4.8, 0, 4.0))
+	var kind := Bug.Kind.LARGE if _formation % 3 == 0 else Bug.Kind.YELLOW
+	spawn(kind, -side * rng.randf_range(3.0, 8.5), -9, Vector3.BACK * 3.1)
+	_next_spawn = 1.48
+
+
+func _spinners() -> void:
+	var side := 1 if _formation % 2 == 0 else -1
+	var x: float = side * [8.3, 2.8, 5.6, 5.6, 2.8, 8.3][_formation % 6]
+	spawn(Bug.Kind.SPINNER, x, -8.8, Vector3.BACK * 4.4)
+	spawn(Bug.Kind.SKIMMER, -side * 9.8, -9.6, Vector3(side * 4.1, 0, 3.8))
+	spawn(Bug.Kind.LARGE, -side * 4.8, -8.7, Vector3.BACK * 3.4)
+	_next_spawn = 1.32
+
+
 func _swarm(dense: bool) -> void:
 	var x := rng.randf_range(-10.8, 10.8)
 	var roll := rng.randf()
@@ -362,12 +406,29 @@ func _volley(bug: Bug) -> void:
 	if not bug.is_boss():
 		var muzzle := bug.position + Vector3(0, 0.42, 0.68)
 		var target := player.position - muzzle
-		_fan(muzzle, atan2(target.x, target.z), 11, 0.20, 6.3)
-		bug.cooldown = 0.92 if level_index == Level.GROVE else 1.12
+		match bug.kind:
+			Bug.Kind.SKIMMER:
+				# Fire across the lane at a fixed angle, independent of the player.
+				_fan(muzzle, 0, 5, 0.19, 6.1, signf(bug.velocity.x) * 0.44)
+				bug.cooldown = 0.58
+			Bug.Kind.SPINNER:
+				_ring(muzzle, bug.volleys * PI / 16)
+				bug.cooldown = 0.78
+			_:
+				_fan(muzzle, atan2(target.x, target.z), 11, 0.20, 6.3)
+				bug.cooldown = 0.92 if level_index == Level.GROVE else 1.12
+		bug.volleys += 1
 		return
-	if bug.kind == Bug.Kind.LUNA:
-		_luna_volley(bug)
-		return
+	match bug.kind:
+		Bug.Kind.LUNA:
+			_luna_volley(bug)
+			return
+		Bug.Kind.PRISMWING:
+			_prism_volley(bug)
+			return
+		Bug.Kind.WEAVER:
+			_web_volley(bug)
+			return
 
 	# Sweep from the mouth, then fire a burst from each claw. Mirroring the
 	# twins puts their inner and outer claws on corresponding beats.
@@ -411,6 +472,39 @@ func _luna_volley(bug: Bug) -> void:
 	bug.volleys += 1
 	bug.cooldown = 0.68
 	sounds.play(&"wing")
+
+
+func _prism_volley(bug: Bug) -> void:
+	# Sweep both fans inward, then apart, leaving a moving seam between them.
+	var sweep := lerpf(-0.56, 0.24, absf(bug.volleys % 10 - 5) / 5.0)
+	for side in [-1, 1]:
+		var wing := bug.position + Vector3(side * 3.35, 0.42, -0.52)
+		_fan(wing, 0, 9, 0.177, 5.7, side * sweep)
+	if bug.hp * 2 <= Bug.HEALTH[bug.kind] and bug.volleys % 3 == 0:
+		var nose := bug.position + Vector3(0, 0.42, 1.02)
+		var aim := player.position - nose
+		_fan(nose, atan2(aim.x, aim.z), 5, 0.25, 6.3)
+	bug.volleys += 1
+	bug.cooldown = 0.36
+	if bug.volleys % 2 == 1:
+		sounds.play(&"wing")
+
+
+func _web_volley(bug: Bug) -> void:
+	# Weave two diagonal rows across each other. The missing pair of threads
+	# travels left and right, giving the player a wider opening to follow.
+	var gap := absi(bug.volleys % 12 - 6) + 1
+	for i in 10:
+		if i == gap or i == gap + 1:
+			continue
+		var foot := bug.position + Vector3((i - 4.5) * 0.72, 0.42, 0.78)
+		_shoot(foot, -0.48, 5.25)
+		_shoot(foot, 0.48, 5.25)
+	if bug.volleys % 2 == 0 or bug.hp * 2 <= Bug.HEALTH[bug.kind]:
+		_ring(bug.position + Vector3(0, 0.42, 1.26), bug.volleys * PI / 16)
+		sounds.play(&"pulse")
+	bug.volleys += 1
+	bug.cooldown = 0.48
 
 
 func _ring(origin: Vector3, rotation: float) -> void:
@@ -476,6 +570,8 @@ func _resolve_hits(bugs: Array) -> void:
 
 
 func _damage(bug: Bug, amount: int) -> void:
+	if bug.is_queued_for_deletion():
+		return
 	bug.hurt(amount)
 	if bug.hp > 0:
 		return
@@ -494,17 +590,18 @@ func _damage(bug: Bug, amount: int) -> void:
 		player.level += 1
 		hud.announce("STING UP   ×%d" % player.level)
 		sounds.play(&"upgrade")
+	var center := bug.position
+	if bug.is_boss() or hud.graphics.enabled.explosions:
+		center = bug.play_defeat(defeated)
+	hud.defeat(center, points, bug)
 	if bug.is_boss():
-		_defeat_boss(bug, points)
+		_defeat_boss(bug)
 	else:
-		hud.burst(bug.position, points)
 		sounds.play(&"pop")
 
 
-func _defeat_boss(bug: Bug, points: int) -> void:
+func _defeat_boss(bug: Bug) -> void:
 	bosses.erase(bug)
-	var center := bug.play_defeat(defeated)
-	hud.burst(center, points, true)
 	sounds.play(&"defeat")
 	if not bosses.is_empty():
 		hud.announce("SATANBUG DEFEATED   •   ONE LEFT")

@@ -2,20 +2,25 @@ class_name Bug
 extends Node3D
 ## A bug's origin is on the playfield. Its art can hover above that point.
 
-enum Kind { SMALL, LARGE, YELLOW, RED, BOSS, TWIN, LUNA }
+enum Kind { SMALL, LARGE, YELLOW, RED, SKIMMER, SPINNER, BOSS, TWIN, LUNA, PRISMWING, WEAVER }
 
 const MODELS := [
 	preload("res://models/small_beetle.glb"),
 	preload("res://models/large_beetle.glb"),
 	preload("res://models/yellow_bee.glb"),
 	preload("res://models/red_bee.glb"),
+	preload("res://models/skimmer.glb"),
+	preload("res://models/spinner.glb"),
 	preload("res://models/satanbug.glb"),
 	preload("res://models/final_satanbug.tscn"),
 	preload("res://models/queen_luna.glb"),
+	preload("res://models/prismwing.glb"),
+	preload("res://models/thorn_weaver.glb"),
 ]
-const HEALTH := [1, 3, 2, 1, 440, 450, 575]
-const POINTS := [100, 200, 300, 300, 300, 300, 1000]
-const RADII := [0.40, 0.68, 0.43, 0.44]
+const HEALTH := [1, 3, 2, 1, 2, 3, 440, 450, 575, 600, 650]
+const POINTS := [100, 200, 300, 300, 400, 500, 300, 300, 1000, 1200, 1500]
+const RADII := [0.40, 0.68, 0.43, 0.44, 0.51, 0.63]
+const WEB_Z := -2.8
 
 var kind: Kind
 var hp: int
@@ -58,7 +63,7 @@ func _init(type: Kind, origin: Vector3, motion := Vector3.ZERO) -> void:
 
 
 func is_boss() -> bool:
-	return kind in [Kind.BOSS, Kind.TWIN, Kind.LUNA]
+	return kind >= Kind.BOSS
 
 
 func is_beetle() -> bool:
@@ -72,12 +77,22 @@ func step(delta: float, target: Vector3) -> void:
 		_flash = maxf(0, _flash - delta)
 		art.scale = Vector3.ONE * _base_scale * (1.0 + _flash * (0.14 if is_boss() else 1.25))
 
-	if kind == Kind.LUNA:
-		# Cruise from bank to bank. Slowing at each turn rewards leading her.
-		position.z = move_toward(position.z, -1.85, 7.0 * delta)
-		if is_equal_approx(position.z, -1.85):
-			_flight_time += delta
-			position.x = 6.35 * sin(_flight_time * 0.73)
+	if kind in [Kind.LUNA, Kind.PRISMWING, Kind.WEAVER]:
+		if _flight_time == 0:
+			position.z = move_toward(position.z, -1.85, 7.0 * delta)
+			if not is_equal_approx(position.z, -1.85):
+				return
+		_flight_time += delta
+		match kind:
+			Kind.LUNA:
+				position.x = 6.35 * sin(_flight_time * 0.73)
+			Kind.PRISMWING:
+				# A figure eight, dipping toward the player as the wings cross center.
+				position.x = 6.2 * sin(_flight_time * 0.92)
+				position.z = -1.85 + 1.14 * sin(_flight_time * 1.84)
+			Kind.WEAVER:
+				# Cling to each wall before crossing again.
+				position.x = clampf(9.0 * sin(_flight_time * 0.58), -6.6, 6.6)
 		return
 	if is_boss():
 		var goal := clampf(target.x, -8.4, 8.4)
@@ -90,13 +105,19 @@ func step(delta: float, target: Vector3) -> void:
 		position.x = move_toward(position.x, goal, 2.75 * delta)
 		return
 
-	if weave != 0:
+	if kind == Kind.SPINNER:
+		# Hang on a thread for two volleys, then drop through the same lane.
+		if volleys < 2:
+			position.z = move_toward(position.z, WEB_Z, velocity.z * delta)
+			return
+		velocity.z = 6.2
+	elif weave != 0:
 		# In the Grove, the trailing beetle weaves in and out of its partner's lane.
 		velocity.x = weave * velocity.z * 1.3 * sin((position.z + 8.9) * 0.85)
 	elif escort and position.z < 3.7:
 		# Fly between the twins until the red bee clears both sets of claws.
 		position.x = target.x * 0.052
-	elif not is_beetle():
+	elif kind == Kind.YELLOW or kind == Kind.RED:
 		var steering := 1.65 if kind == Kind.YELLOW else 2.35
 		var desired := clampf(target.x - position.x, -steering, steering)
 		if position.z < target.z:
@@ -110,17 +131,29 @@ func step(delta: float, target: Vector3) -> void:
 func can_fire(target: Vector3) -> bool:
 	if cooldown > 0:
 		return false
-	if kind == Kind.LUNA:
+	if kind in [Kind.LUNA, Kind.PRISMWING, Kind.WEAVER]:
 		return _flight_time > 0
 	if is_boss():
 		return position.z >= (0.4 if kind == Kind.TWIN else -2.5)
-	return kind == Kind.YELLOW and position.z > -6.5 and position.z + 3.6 < target.z
+	if kind == Kind.SPINNER:
+		return volleys < 2 and is_equal_approx(position.z, WEB_Z)
+	return kind in [Kind.YELLOW, Kind.SKIMMER] and position.z > -6.5 and position.z + 3.6 < target.z
 
 
 func touches(point: Vector3, margin: float) -> bool:
 	var p := Vector2(point.x - position.x, point.z - position.z)
 	if not is_boss():
 		return p.length_squared() <= (RADII[kind] + margin) ** 2
+	if kind == Kind.WEAVER:
+		var shell := (p + Vector2(0, 0.78)) / (Vector2(1.46, 2.22) + Vector2.ONE * margin)
+		var legs := Vector2(absf(p.x) - 2.22, p.y + 0.62)
+		legs /= Vector2(1.34, 1.79) + Vector2.ONE * margin
+		return shell.length_squared() <= 1.0 or legs.length_squared() <= 1.0
+	if kind == Kind.PRISMWING:
+		var tail := (p + Vector2(0, 1.24)) / (Vector2(0.90, 2.26) + Vector2.ONE * margin)
+		var blades := Vector2(absf(p.x) - 2.34, p.y + 1.02)
+		blades /= Vector2(2.13, 1.26) + Vector2.ONE * margin
+		return tail.length_squared() <= 1.0 or blades.length_squared() <= 1.0
 	if kind == Kind.LUNA:
 		var center := (p + Vector2(0, 0.66)) / (Vector2(0.95, 1.94) + Vector2.ONE * margin)
 		var wing := Vector2(absf(p.x) - 2.28, p.y + 0.98)
@@ -148,8 +181,12 @@ func play_defeat(effects: Node3D) -> Vector3:
 	model.reparent(effects)
 	model.reset_physics_interpolation()
 	var tween := model.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tween.tween_property(model, "scale", model.scale * 1.12, 0.1)
-	tween.tween_property(model, "scale", Vector3.ONE * 0.01, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(model, "rotation:y", -TAU if lane > 0 else TAU, 0.5).as_relative()
+	var collapse := 0.5 if is_boss() else 0.17
+	tween.tween_property(model, "scale", model.scale * 1.12, 0.1 if is_boss() else 0.04)
+	tween.tween_property(model, "scale", Vector3.ONE * 0.01, collapse).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(model, "rotation:y", -TAU if lane > 0 else TAU, collapse).as_relative()
+	if not is_boss():
+		tween.parallel().tween_property(model, "rotation:x", PI, collapse).as_relative()
+		tween.parallel().tween_property(model, "position:y", 0.45, collapse).as_relative()
 	tween.tween_callback(model.queue_free)
 	return model.global_position

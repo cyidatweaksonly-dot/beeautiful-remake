@@ -54,11 +54,16 @@ func _check_debug_lives() -> void:
 	game.score = 3450
 	# X11 can flag the second Z as a repeat even after a release.
 	await _type_keys(BUZZ, true, true)
+	if not OS.is_debug_build():
+		_check(not game.debug_lives and game.lives == 2, "no debug lives in a release build")
+		game.start()
+		return
 	_check(paused and game.lives == 99 and game.score == 3450, "grant lives without restarting")
 	game.set_paused(false)
 	game._hit_player()
+	_check(game.lives == 98, "lose one debug life")
 	game._complete_level()
-	_check(game.lives == 98 and game.player.grace > 0, "lose one debug life and carry the rest forward")
+	_check(game.lives == 99 and game.player.grace > 0, "level clear restores one debug life")
 	game.set_paused(true)
 	await _click_button(game.hud._menu_buttons().restart)
 	_check(game.lives == 99 and game.score == 0, "restart with debug lives")
@@ -103,6 +108,8 @@ func _check_graphics() -> void:
 	_check(sky.ssao_enabled and not sky.glow_enabled, "gamepad selects and toggles one setting")
 	await _click_button(hud._graphics_row(3))
 	_check(sky.glow_enabled and not graphics.save_error, "click toggles bloom and saves")
+	await _click_button(hud._graphics_row(4))
+	_check(graphics.enabled.explosions, "click toggles enemy explosions")
 	_button(JOY_BUTTON_B, true)
 	await _frames(2)
 	_button(JOY_BUTTON_B, false)
@@ -120,8 +127,9 @@ func _check_graphics() -> void:
 	graphics = hud.graphics
 	sky = hud.camera.environment
 	_check(sky.ssao_enabled and not sky.glow_enabled and graphics.enabled.ray_tracing
-			and graphics.enabled.lighting, "reload honors only explicit boolean opt-ins")
+			and graphics.enabled.lighting and graphics.enabled.explosions, "reload honors only explicit boolean opt-ins")
 	game.start()
+	await _check_explosions()
 	game._open_level(BeeRun.Level.GROVE)
 	var luna := game.spawn(Bug.Kind.LUNA, 0, -1)
 	await _type_keys([KEY_G], false)
@@ -146,6 +154,35 @@ func _check_graphics() -> void:
 	await _load_game()
 	_check(not game.hud.graphics.enabled.values().has(true), "reset persists across launches")
 	DirAccess.remove_absolute(graphics_path)
+
+
+func _check_explosions() -> void:
+	game._launch()
+	game._clear_field()
+	var bugs := [game.spawn(Bug.Kind.SKIMMER, 0, 0), game.spawn(Bug.Kind.SPINNER, 0.7, 0)]
+	for bug: Bug in bugs:
+		game._damage(bug, 9)
+		game._damage(bug, 9)
+	await _frames(6)
+	var effects: Array = game.hud._effects
+	_check(game.swarm.get_child_count() == 0 and game.defeated.get_child_count() == 2,
+			"only the detached models remain during the explosion")
+	_check(effects.filter(func(fx): return fx.has("tint")).size() == 2
+			and effects.any(func(fx): return fx.points == 900) and game.score == 900,
+			"nearby kills merge scores but keep separate explosions and award points once")
+	var model: Node3D = game.defeated.get_child(0)
+	var pose := model.transform
+	var age: float = effects[0].age
+	game.set_paused(true)
+	await _frames(6)
+	_check(model.transform == pose and effects[0].age == age, "pause freezes shards and tumbling models")
+	game.set_paused(false)
+	await _frames(34)
+	_check(game.defeated.get_child_count() == 0 and effects.is_empty(), "explosions expire")
+	game._open_level(BeeRun.Level.HOLLOW)
+	game._start_boss()
+	game._damage(game.bosses[0], 999)
+	_check(effects.any(func(fx): return fx.has("tint") and fx.boss), "boss has an extra shockwave")
 
 
 func _check_restart() -> void:
@@ -290,6 +327,7 @@ func _check_music_pause() -> void:
 
 func _check_intro(index: BeeRun.Level) -> void:
 	_check(game.level_index == index and game.phase == BeeRun.Phase.INTRO, "next level intro")
+	_check(game.hud._one_up == (index != BeeRun.Level.MEADOW), "show 1UP only after a clear")
 	_check(not game.music.has_stream_playback(), "leave the intro clear for the level cue")
 	_check(game.landscape.current_level == index, "scenery follows level")
 	_check(game.shots.get_child_count() == 0 and game.swarm.get_child_count() == 0, "clear the field")
@@ -297,14 +335,17 @@ func _check_intro(index: BeeRun.Level) -> void:
 	var clock := game.elapsed
 	await _frames(int(BeeRun.INTRO_TIME * 60) + 2)
 	_check(game.phase != BeeRun.Phase.INTRO and game.phase_time < 0.1, "new clock after intro")
+	_check(not game.hud._one_up, "1UP disappears before combat")
 	_check(game.elapsed - clock < 0.1, "intro excluded from run time")
 	if index != BeeRun.Level.RIFT:
 		_check(game.phase == BeeRun.Phase.WAVE and game.level.duration >= 60.0,
 				"each wave lasts at least a minute")
-		_check_theme(["clover_meadow", "lily_pond", "amber_hive", "moonlit_grove"][index], game.level.duration)
+		_check_theme(["clover_meadow", "lily_pond", "amber_hive", "moonlit_grove",
+				"crystal_cavern", "briar_hollow"][index], game.level.duration)
 
 
 func _check_defeat() -> void:
+	var lives := game.lives
 	_check(game.phase == BeeRun.Phase.CLEAR and game.defeated.get_child_count() > 0,
 			"the defeated boss animates before leaving the battlefield")
 	var clock := game.elapsed
@@ -318,6 +359,51 @@ func _check_defeat() -> void:
 		if game.phase != BeeRun.Phase.CLEAR or game.state == BeeRun.State.WON:
 			break
 	_check(game.defeated.get_child_count() == 0, "the animation cleans up the boss model")
+	_check(game.lives == lives + 1 and game.hud._one_up, "one life after the boss animation")
+	game._complete_level()
+	_check(game.lives == lives + 1, "a completed level cannot grant another life")
+
+
+func _check_guardian(index: BeeRun.Level, kind: Bug.Kind, theme: String) -> void:
+	await _check_intro(index)
+	var first: Bug = game.swarm.get_child(0)
+	if index == BeeRun.Level.CAVERN:
+		_check(first.kind == Bug.Kind.SKIMMER and first.velocity.x < 0, "skimmers enter on the right")
+		await _frames(94)
+		_check(first.volleys == 2 and game.swarm.get_child(3).velocity.x > 0,
+				"skimmers fire across the field and switch sides")
+	else:
+		_check(first.kind == Bug.Kind.SPINNER, "spinners enter the hollow")
+		await _frames(100)
+		_check(first.volleys == 1 and is_equal_approx(first.position.z, Bug.WEB_Z), "spinner hangs in place")
+		await _frames(44)
+		_check(first.volleys == 2 and first.position.z > Bug.WEB_Z, "spinner drops after two rings")
+	var lives := game.lives
+	game.phase_time = game.level.duration - BeeRun.WARNING_TIME
+	await _frames(2)
+	_check(game._warned and game.bosses.is_empty(), "guardian warning")
+	game.phase_time = game.level.duration
+	await _frames(86)
+	_check(game.lives == lives and game.bosses.size() == 1 and game.bosses[0].kind == kind,
+			"enter the boss fight without an early 1UP")
+	_check_theme(theme)
+	var guardian := game.bosses[0]
+	var start := guardian.position
+	_check(guardian.touches(start, 0) and guardian.touches(start + Vector3(2.9, 0, -0.9), 0)
+			and not guardian.touches(start + Vector3(4.8, 0, 1.3), 0), "guardian hit areas")
+	_check(guardian.volleys == 1 and game.shots.get_child_count() == (18 if kind == Bug.Kind.PRISMWING else 32),
+			"opening guardian barrage")
+	await _frames(42)
+	_check(guardian.position.x > start.x + 1 and guardian.volleys >= 2, "guardian patrol and volleys")
+	game._damage(guardian, guardian.hp / 2)
+	guardian.volleys = 3
+	var before := game.shots.get_child_count()
+	game._volley(guardian)
+	_check(game.shots.get_child_count() == before + (23 if kind == Bug.Kind.PRISMWING else 32),
+			"guardian intensifies at half health")
+	game._damage(guardian, guardian.hp)
+	await _frames(2)
+	await _check_defeat()
 
 
 func _check_campaign() -> void:
@@ -335,9 +421,11 @@ func _check_campaign() -> void:
 	game.phase_time = game.level.duration
 	await _frames(2)
 	await _check_intro(BeeRun.Level.POND)
-	_check(game.lives == 3 and game.score == 4500 and player.level == 2 and game.streak == 21,
-			"level transitions preserve score, lives, streak and upgrades")
+	_check(game.lives == 4 and game.score == 4500 and player.level == 2 and game.streak == 21,
+			"level transitions give a life and preserve score, streak and upgrades")
 	_check(player.grace > 2.1, "level transitions preserve remaining respawn protection")
+	# Keep this stationary player alive so we can count all seven rewards at victory.
+	player.grace = 60.0
 	_check(game.time_to_boss() == INF, "no boss warning in the pond")
 	var first: Bug = game.swarm.get_child(0)
 	_check(first.is_beetle() and first.velocity.x < 0, "beetles cross the pond")
@@ -347,6 +435,7 @@ func _check_campaign() -> void:
 	game.phase_time = game.level.duration
 	await _frames(2)
 	await _check_intro(BeeRun.Level.HIVE)
+	_check(game.lives == 5, "the second timed wave grants another life")
 	_check(game.swarm.get_child_count() == 4, "one open lane in the hive")
 	await _frames(77)
 	_check(game.swarm.get_child(7).position.x > 8, "next row fills the previous gap")
@@ -364,7 +453,6 @@ func _check_campaign() -> void:
 	var satan := game.bosses[0]
 	game._damage(satan, satan.hp - 1)
 	var volleys := satan.volleys
-	player.grace = 4.0
 	game.elapsed = 300
 	game.phase_time = 200
 	await _frames(120)
@@ -427,7 +515,10 @@ func _check_campaign() -> void:
 	game._damage(luna, 999)
 	await _frames(2)
 	await _check_defeat()
+	await _check_guardian(BeeRun.Level.CAVERN, Bug.Kind.PRISMWING, "prismwing")
+	await _check_guardian(BeeRun.Level.HOLLOW, Bug.Kind.WEAVER, "thorn_weaver")
 	await _check_intro(BeeRun.Level.RIFT)
+	var lives := game.lives
 	await _frames(150)
 	_check(game.phase == BeeRun.Phase.BOSS and game.bosses.size() == 2, "immediate twin reprise")
 	_check_theme("satanbug")
@@ -438,6 +529,7 @@ func _check_campaign() -> void:
 		_check(boss.touches(boss.position, 0.1), "boss body takes hits")
 	game._damage(game.bosses[0], 999)
 	await _frames(2)
+	_check(game.lives == lives and not game.hud._one_up, "no 1UP from the first twin")
 	_check(game.state == BeeRun.State.PLAYING and game.phase == BeeRun.Phase.BOSS
 			and game.defeated.get_child_count() == 1 and game.player.is_physics_processing(),
 			"the surviving twin fights through the first twin's defeat")
@@ -459,7 +551,8 @@ func _check_campaign() -> void:
 	await _frames(2)
 	_check(game.defeated.get_child_count() == 2, "both twins can fall in quick succession")
 	await _check_defeat()
-	_check(game.state == BeeRun.State.WON and game.bosses.is_empty(), "victory")
+	_check(game.state == BeeRun.State.WON and game.bosses.is_empty() and game.hud._one_up
+			and game.lives == 3 + BeeRun.LEVELS.size(), "victory includes the seventh 1UP")
 	_check(not music.has_stream_playback(), "victory stops the theme")
 
 
@@ -490,7 +583,8 @@ func _run() -> void:
 	await _type_keys([KEY_B, KEY_U, KEY_SHIFT, KEY_Z, KEY_Z])
 	_check(not game.debug_lives, "releasing Shift cancels debug code")
 	await _type_keys(BUZZ)
-	_check(game.debug_lives and game.lives == 99 and game.state == BeeRun.State.TITLE, "title debug code")
+	_check(game.debug_lives == OS.is_debug_build() and game.lives == (99 if OS.is_debug_build() else 5)
+			and game.state == BeeRun.State.TITLE, "title debug code limited to development builds")
 	await _type_keys(BUZZ)
 	_check(not game.debug_lives and game.lives == 5, "repeat code to turn off debug lives")
 	_button(JOY_BUTTON_A, true)
@@ -506,6 +600,8 @@ func _run() -> void:
 	_button(JOY_BUTTON_A, false)
 	_check(game.state == BeeRun.State.PLAYING, "gamepad starts play")
 	_check(game.score >= 200, "opening volley hits the large beetle")
+	_check(game.defeated.get_child_count() == 0 and not game.hud._effects.any(func(fx): return fx.has("tint")),
+			"ordinary kills have no extra effects by default")
 	var small := 0
 	for bug: Bug in game.swarm.get_children():
 		if bug.kind == Bug.Kind.SMALL:
@@ -616,6 +712,8 @@ func _run() -> void:
 	# Keep the four returning encounters above 10x their ad984fd shot counts.
 	await _check_barrage(BeeRun.Level.HIVE, true, 660)
 	await _check_barrage(BeeRun.Level.GROVE, true, 800)
+	await _check_barrage(BeeRun.Level.CAVERN, true, 800)
+	await _check_barrage(BeeRun.Level.HOLLOW, true, 800)
 	await _check_barrage(BeeRun.Level.RIFT, true, 1040)
 	game.lives = 1
 	player.grace = 0
@@ -624,6 +722,8 @@ func _run() -> void:
 	await _check_barrage(BeeRun.Level.MEADOW, false, 200)
 	await _check_barrage(BeeRun.Level.POND, false, 300)
 	await _check_barrage(BeeRun.Level.HIVE, false, 340)
+	await _check_barrage(BeeRun.Level.CAVERN, false, 480)
+	await _check_barrage(BeeRun.Level.HOLLOW, false, 480)
 	await _check_barrage(BeeRun.Level.GROVE, false, 220)
 	_check_theme("moonlit_grove", game.level.duration)
 	game.set_paused(true)

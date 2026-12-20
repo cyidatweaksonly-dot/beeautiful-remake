@@ -4,7 +4,7 @@
 The first note of a chord is the bass; the other four form its voicing.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 CHORDS = {
@@ -193,3 +193,72 @@ F#m  C#5 - A4 -    E5 - C#5 -  A5 - E5 -    F#5 - C#5 -
 D    D5 F#5 A5 F#5 D5 A4 F#4 A4 D5 F#5 A5 F#5 D5 E5 F#5 A5
 C#7  G#5 - - -     F5 - C#5 -  B4 - - -     . . G#4 B4
 """)
+
+
+CAVERN = Song("Crystal Cavern", 60, "ABACB", "chime",
+    "r-.fo--.r-.f.r.o", (0, 3, 6, 10, 14), (2, 5, 9, 13), "3.210.12",
+    """
+Bm   B4 - F#5 -    D5 . B4 -   A5 - - F#5   . . D5 -
+G    B4 - G5 -     D5 . B4 -   A5 - - G5    . . D5 -
+D    A4 - D5 -     F#5 . A4 -  E5 - - D5    . . F#4 -
+A    C#5 - B4 .    A4 - E5 -   . . C#5 -    E5 - A5 -
+Bm   B4 - F#5 -    D5 . B4 -   A5 - - F#5   . . D5 -
+G    B4 - G5 -     D5 . B4 -   B5 - - A5    . . G5 -
+Em   G5 - - E5     . . D5 -    B4 - G4 -    . . E5 -
+F#m  C#5 . A4 -    F#4 - - .   C#5 - . A4   F#5 - - .
+
+D    A5 - - -      . . F#5 -   E5 - D5 -    A4 - - .
+A    E5 . E5 -     C#5 - - .   B4 - A4 -    . . A4 -
+Bm   D5 - - -      F#5 - A5 -  B5 - A5 -    F#5 - D5 -
+G    G5 - - -      . . D5 -    B4 - - A4    . . G4 -
+Em   B4 - E5 -     G5 . F#5 -  E5 - - B4    . . E5 -
+D    F#5 - E5 -    D5 . A4 -   F#4 - - A4   . . D5 -
+G    G4 - B4 -     D5 - G5 -   A5 - - G5    . . D5 -
+F#m  A4 - C#5 -    E5 - F#5 -  C#5 - A4 -   F#4 - - .
+
+Em   E4 - - -      . . B4 -    - - G5 -     E5 - - .
+Bm   D4 - - -      . . F#4 -   - - D5 -     B4 - - .
+G    G4 - - -      . . D5 -    - - B5 -     G5 - - .
+A    A4 - - -      . . E5 -    - - C#5 -    B4 - - .
+Em   E5 . G5 -     E5 . D5 -   B4 - G4 -    B4 - E5 -
+G    D5 . B4 -     G4 . D5 -   B4 - D5 -    G5 - B5 -
+Bm   A5 - F#5 -    D5 - B4 -   D5 - F#5 -   A5 - F#5 -
+F#m  C#5 - - A4    F#4 - - .   . . C#5 -    E5 - F#5 -
+""")
+
+HOLLOW = Song("Briar Hollow", 64, "ABCBA", "keys",
+    "r-orf.r-.o.rf.r-", (0, 3, 7, 8, 13), (1, 6, 9, 12), "02.31.21",
+    """
+Dm   D5 - - F5     - . E5 -    D5 . A4 -    . . C5 -
+Am   E5 - - C5     - . A4 -    G4 . E4 -    . . A4 -
+F    A4 - - C5     - . F5 -    A5 . G5 -    . . E5 -
+E7   G#5 - - E5    - . B4 -    D5 . B4 -    . . E5 -
+Dm   F5 - - A5     - . F5 -    D5 . C5 -    . . D5 -
+Am   E5 - - G5     - . E5 -    C5 . A4 -    . . C5 -
+E7   B4 - D5 -     E5 . G#5 -  B5 - - G#5   . E5 - .
+Am   A5 - - -      - - E5 -    C5 - B4 -    A4 - - .
+
+F    C5 . A4 .     F4 - C5 -   A4 - - C5    F5 - - .
+G    D5 . B4 .     G4 - D5 -   B4 - - D5    G5 - - .
+Am   E5 . C5 .     A4 - E5 -   C5 - - E5    A5 - - .
+Em   G5 - F5 -     E5 - D5 -   B4 - - G4    B4 - - .
+Dm   D5 . A4 .     F4 - D5 -   A4 - - D5    F5 - - .
+F    A5 . F5 .     C5 - A4 -   F4 - - A4    C5 - - .
+E7   E5 - D5 -     B4 - G#4 -  B4 - D5 -    E5 - G#5 -
+Am   A5 - - -      . . E5 -    C5 . A4 -    - - . .
+
+Am   A4 - - -      - - . .     C5 - - E5    . . A5 -
+E7   G#5 - - -     - - . .     E5 - - D5    . . B4 -
+F    C5 - - -      - - . .     A4 - - C5    . . F5 -
+Dm   E5 - - -      D5 - - -    A4 - - F4    . . D4 -
+Am   A4 - C5 -     E5 . A5 -   G5 . E5 -    C5 - - .
+G    G4 - B4 -     D5 . G5 -   F5 . D5 -    B4 - - .
+F    F4 - A4 -     C5 . F5 -   E5 . C5 -    A4 - - .
+E7   G#4 - B4 -    D5 - E5 -   G#5 - B5 -   E5 - - .
+""")
+
+# The guardians answer their stages' melodies with denser, faster arrangements.
+PRISMWING = replace(CAVERN, title="Prismwing", seconds=34.56, form="BCA", lead="brass",
+                    bass="r-ffor-.r.oor.f.", kicks=(0, 2, 3, 6, 8, 10, 14), arpeggio="01233210")
+WEAVER = replace(HOLLOW, title="Thorn Weaver", seconds=32.64, form="CAB", lead="strings",
+                 bass="r.orf-orr-.fo-r.", kicks=(0, 3, 5, 8, 9, 12, 14), arpeggio="30213021")

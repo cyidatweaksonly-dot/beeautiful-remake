@@ -1,4 +1,4 @@
-"""Render the five original themes with Python, NumPy and FFmpeg/libvorbis."""
+"""Render the original themes with Python, NumPy and FFmpeg/libvorbis."""
 
 from functools import lru_cache
 from math import sqrt, tau
@@ -8,11 +8,12 @@ import subprocess
 import numpy as np
 from numpy import exp, sin
 
-from score import CHORDS, GROVE, HIVE, LUNA, MEADOW, POND
+from score import CAVERN, CHORDS, GROVE, HIVE, HOLLOW, LUNA, MEADOW, POND, PRISMWING, WEAVER
 
 
 RATE = 48000
 OUTPUT = Path(__file__).resolve().parents[2] / "audio"
+BOSSES = (LUNA, PRISMWING, WEAVER)
 
 
 def pitch(note):
@@ -88,7 +89,7 @@ DRUMS = percussion()
 
 
 def render(song):
-    # Fix the clock to the wave's duration, with a separate loop for Luna.
+    # Fix the clock to the wave's duration, with separate loops for bosses.
     sections = dict(zip("ABC", song.melody.strip().split("\n\n"), strict=True))
     step = song.seconds / (len(song.form) * 8 * 16)
     frames = round(RATE * song.seconds)
@@ -119,7 +120,7 @@ def render(song):
             start = (8*part + bar) * 16
             quiet = section == "C" and bar < 4
             half_time = quiet or (song is GROVE and section == "A")
-            heavy = song in (HIVE, LUNA)
+            heavy = song is HIVE or song in BOSSES
 
             # Change soloist in the bridge. Double the returning hook below
             # the melody with a voice from the current chord.
@@ -177,18 +178,18 @@ def render(song):
     for delay, gain in ((.029, .105), (.047, .08), (.079, .053), (step*3, .16), (step*6, .075)):
         mixdown += gain * np.roll(melodic[:, ::-1], round(delay * RATE), axis=0)
     mixdown -= mixdown.mean(axis=0, dtype=np.float64)
-    # Leave headroom for the weapon sounds. Luna comes up slightly for the fight.
-    level = .76 if song is LUNA else .64
+    # Leave headroom for the weapon sounds. Bring the music up for boss fights.
+    level = .76 if song in BOSSES else .64
     mixdown = level * np.tanh(mixdown * .25 / np.sqrt(np.mean(mixdown**2)))
-    fade = round(RATE * (.004 if song is LUNA else .28))
+    fade = round(RATE * (.004 if song in BOSSES else .28))
     mixdown[:192] *= np.linspace(0, 1, 192)[:, None]
     mixdown[-fade:] *= np.linspace(1, 0, fade)[:, None]
     return mixdown
 
 
-def build():
+def build(songs=(MEADOW, POND, HIVE, GROVE, CAVERN, HOLLOW, *BOSSES)):
     OUTPUT.mkdir(exist_ok=True)
-    for song in (MEADOW, POND, HIVE, GROVE, LUNA):
+    for song in songs:
         path = OUTPUT / (song.title.lower().replace(" ", "_") + ".ogg")
         print(f"{song.title}: {song.seconds}s", flush=True)
         subprocess.run([

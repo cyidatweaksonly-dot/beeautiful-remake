@@ -4,6 +4,7 @@ from pathlib import Path
 
 from bees import player, enemy
 from beetles import beetle, satanbug
+from guardians import dragonfly, spider
 from luna import queen_luna
 
 
@@ -18,6 +19,10 @@ def build():
         ("large_beetle", beetle(True)),
         ("satanbug", satanbug()),
         ("queen_luna", queen_luna()),
+        ("skimmer", dragonfly(False)),
+        ("prismwing", dragonfly(True)),
+        ("spinner", spider(False)),
+        ("thorn_weaver", spider(True)),
     ]:
         model.write(output / (filename + ".glb"))
 

@@ -34,12 +34,14 @@ func show_level(index: int) -> void:
 	current_level = index
 	_rng.seed = 2015 + index
 	_ground.set_shader_parameter(&"zone", index)
-	_speed = [1.8, 2.35, 1.65, 1.4, 2.7][index]
+	_speed = [1.8, 2.35, 1.65, 1.4, 2.45, 1.75, 2.7][index]
 	match index:
 		BeeRun.Level.MEADOW: _meadow()
 		BeeRun.Level.POND: _pond()
 		BeeRun.Level.HIVE: _hive()
 		BeeRun.Level.GROVE: _grove()
+		BeeRun.Level.CAVERN: _cavern()
+		BeeRun.Level.HOLLOW: _hollow()
 		BeeRun.Level.RIFT: _rift()
 	_build_strip()
 	level_changed.emit(index)
@@ -127,6 +129,44 @@ func _grove() -> void:
 		_oval(pos, Vector3.ONE * _rng.randf_range(0.018, 0.052), 0, FROST)
 
 
+func _cavern() -> void:
+	# Fans of leaning crystals, each with a smaller, brighter tip.
+	var colors := [Color("46dbf0"), Color("6a89fa"), Color("39c4b3"), Color("926cce")]
+	for side in [-1, 1]:
+		for i in 17:
+			var root := Vector3(side * _rng.randf_range(10.5, 12.5), -2, PERIOD * i / 17)
+			for j in 5:
+				var axis := Vector3.BACK.rotated(Vector3.UP, j * TAU / 5)
+				var tilt := _rng.randf_range(0.28, 1.05)
+				var height := _rng.randf_range(0.8, 2.45)
+				var w := _rng.randf_range(0.22, 0.54)
+				var basis := Basis(axis, tilt).scaled_local(Vector3(w * 2, height, w * 2))
+				var color: Color = colors[_rng.randi_range(0, colors.size() - 1)]
+				_poses.append(Transform3D(basis, root + basis.y * 0.5))
+				_colors.append(color.srgb_to_linear())
+				_poses.append(Transform3D(basis.scaled_local(Vector3(0.62, 0.6, 0.62)), root + basis.y * 0.72))
+				_colors.append(color.lerp(FROST, 0.48))
+
+
+func _hollow() -> void:
+	for side in [-1, 1]:
+		for i in 72:
+			var z := PERIOD * i / 72
+			var turn := z * TAU * 3 / PERIOD
+			var root := Vector3(side * (11.5 + sin(turn)), -1.74, z)
+			_oval(root, Vector3(0.56, 0.45, 1.12), side * cos(turn) * 0.54, Color("482239"))
+			if i % 3 == 0:
+				for j in [-1, 1]:
+					var pos := root + Vector3(j * 0.67, 0.26, 0.26)
+					_oval(pos, Vector3(0.33, 0.13, 0.86), j * 0.92, Color("55804b"))
+					_oval(pos + Vector3.UP * 0.09, Vector3(0.05, 0.08, 0.8), j * 0.92, Color("a3bc54"))
+			if i % 8 == 0:
+				_flower(root + Vector3.UP * 0.57, 0.92, Color("cc2862"))
+				_flower(root + Vector3.UP * 0.68, 0.61, Color("ff8399"))
+			elif i % 2 == 0:
+				_oval(root + Vector3.UP * 0.45, Vector3(0.17, 0.33, 0.21), 0, Color("ecaf85"))
+
+
 func _rift() -> void:
 	for side in [-1, 1]:
 		for i in 75:
@@ -145,11 +185,13 @@ func _build_strip() -> void:
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 0.86
 	var shape: PrimitiveMesh
-	if current_level == BeeRun.Level.HIVE:
+	if current_level in [BeeRun.Level.HIVE, BeeRun.Level.CAVERN]:
 		var hex := CylinderMesh.new()
 		hex.radial_segments = 6
 		hex.rings = 0
 		hex.height = 1
+		if current_level == BeeRun.Level.CAVERN:
+			hex.top_radius = 0
 		shape = hex
 	else:
 		var sphere := SphereMesh.new()

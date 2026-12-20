@@ -1,5 +1,5 @@
 extends Node3D
-## Inspect the imported insects without changing the game's main scene.
+## Inspect the imported models without changing the game's main scene.
 
 @onready var camera: Camera3D = $Camera3D
 @onready var models := $Models.get_children()
@@ -31,9 +31,13 @@ func _fit_camera() -> void:
 
 
 func _body_size(model: Node3D) -> float:
-	if model.name == "Queen Luna":
-		# Her four moving wings extend far past the body mesh.
-		return 8.7
+	# Account for animated wings and legs that reach far past the body.
+	match model.name:
+		"Queen Luna": return 8.7
+		"Skimmer": return 2.16
+		"Spinner": return 2.32
+		"Prismwing": return 9.6
+		"Thorn Weaver": return 7.5
 	var body: MeshInstance3D = model.get_node("Body")
 	return body.get_aabb().size.length()
 
@@ -51,13 +55,14 @@ func _select(index: int) -> void:
 			model.scale = Vector3.ONE * 9.8 / diagonal
 		var size := diagonal * model.scale.x
 		var center := camera.to_local(model.global_position)
-		var drop := size * (0.26 if model.name == "Queen Luna" else 0.4)
+		var wide := model.name in ["Queen Luna", "Skimmer", "Spinner", "Prismwing", "Thorn Weaver"]
+		var drop := size * (0.26 if wide else 0.4)
 		shadows[i].visible = model.visible
 		shadows[i].position = Vector3(center.x, center.y - drop, -23)
 		shadows[i].scale = Vector3.ONE * size * 0.7
 	_fit_camera()
 	if index == -1:
-		$Hint.text = "Click an insect to inspect it     •     Left / Right to browse"
+		$Hint.text = "Click a model to inspect it     •     Left / Right to browse"
 	else:
 		$Hint.text = "%s     •     Drag to rotate     •     Left / Right to browse     •     Esc for lineup" % models[index].name
 
