@@ -1,4 +1,7 @@
 # Things to do
 
+* better death/explosion animations from defeated enemies
+* at end of each level, you should earn a life and the game should tell you you got a 1up
+* more levels with different enemies; more bosses
 * remove the hidden 99-lives debug mode before release
 
