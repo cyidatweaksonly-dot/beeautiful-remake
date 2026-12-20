@@ -1,5 +1,6 @@
 # Things to do
 
+* fix editor
 * test actual joystick/fightstick hardware
 * 240hz support
 * ray tracing, other graphical improvements
