@@ -64,9 +64,7 @@ func _run() -> void:
 	game.rng.seed = 2015
 	var player := game.player
 	var music := game.boss_music
-	var has_theme := ResourceLoader.exists(BeeRun.BOSS_THEME)
-	if has_theme:
-		_check(music.stream is AudioStreamOggVorbis and music.stream.loop, "looping boss theme")
+	_check(music.stream is AudioStreamOggVorbis and music.stream.loop, "bundled looping boss theme")
 	await _frames(4)
 	_check(game.state == BeeRun.State.TITLE and game.elapsed == 0, "title starts safely")
 	_check(not music.has_stream_playback(), "no boss music on the title screen")
@@ -183,7 +181,7 @@ func _run() -> void:
 	await _frames(90)
 	_check(game.stage == BeeRun.Stage.GUARD and game.bosses.size() == 1, "first boss")
 	_check(game.shots.get_child_count() >= 27, "boss fires several rows")
-	_check(music.playing == has_theme, "first boss starts local music when installed")
+	_check(music.playing, "first boss starts the theme")
 	if music.playing:
 		var playback := music.get_stream_playback()
 		game.set_paused(true)
@@ -202,7 +200,7 @@ func _run() -> void:
 	game.elapsed = 130
 	await _frames(152)
 	_check(game.bosses.size() == 2, "twin Satanbugs")
-	_check(music.playing == has_theme, "twins start the theme again")
+	_check(music.playing, "twins start the theme again")
 	var twin_track := music.get_stream_playback() if music.playing else null
 	for boss in game.bosses:
 		_check(not boss.touches(Vector3(0, 0, 2.9), PlayerBee.SHIELD_RADIUS), "gap between claws")
@@ -211,8 +209,7 @@ func _run() -> void:
 	game.elapsed = 141
 	await _frames(2)
 	_check(game.state == BeeRun.State.PLAYING, "last boss must be defeated")
-	if has_theme:
-		_check(music.playing and music.get_stream_playback() == twin_track, "one theme across both twins")
+	_check(music.playing and music.get_stream_playback() == twin_track, "one theme across both twins")
 	game._damage(game.bosses[0], 999)
 	await _frames(2)
 	_check(game.state == BeeRun.State.WON, "victory")

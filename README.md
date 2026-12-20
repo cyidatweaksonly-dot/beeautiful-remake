@@ -97,20 +97,15 @@ place for this [size comparison](docs/finale.png). Use **F5** for the live fight
 
 ## Satanbug soundtrack
 
-Both fights use `audio/satanbug.ogg` when installed. The song starts as the
-boss flies in, pauses with the game and loops until the last Satanbug falls
-or the run ends. The video and music stay local. To recreate the track from
-the supplied `satanbugsong.webm`, run from the project directory:
+Both fights use the included [Satanbug theme](audio/satanbug.ogg).
+The song starts as Satanbug flies in, pauses with the game and loops
+until the last boss falls or the run ends.
 
-```sh
-mkdir -p audio
-ffmpeg -n -i satanbugsong.webm -map 0:a:0 -vn -map_metadata -1 \
-  -t 128.04 -af volume=-4dB -c:a libvorbis -q:a 6 audio/satanbug.ogg
-godot --headless --import --path .
-```
-
-The duration trims the trailing silence in this recording. For a different
-track, use the full length of that recording.
+**Music credit:** [“U.N. Owen Was Her?”](https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R)
+from RichaadEB’s [*Bullet Hell*](https://vgmdb.net/album/73941).
+ZUN composed the original for *Touhou 6 — Embodiment of Scarlet Devil*.
+RichaadEB arranged and performed this cover. The composition and recording
+are separate from the project's MIT license.
 
 ## Provenance
 

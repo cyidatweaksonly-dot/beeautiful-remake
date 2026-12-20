@@ -117,17 +117,20 @@ twins with the basic weapon.
 
 ## Audio / boss theme
 
-The [local soundtrack](../README.md#satanbug-soundtrack) plays in both
+The [Satanbug theme](../README.md#satanbug-soundtrack) plays in both
 encounters. A single music player follows the game pause state, independently
-of the menu and result sounds. Without the local recording the game uses
-sound effects alone.
+of the menu and result sounds. Builds that omit the track use sound effects
+alone. Confirm redistribution rights before including the track in a release.
 
-- Original 2015 build used the Touhou 6 OST (ripped).
-- **Final boss (Satanbug) theme candidate:** *U.N. Owen Was Her?* (Flandre Scarlet's theme).
-  - Original: https://youtu.be/8jJZA-O_B78 ("UN Owen Was Her - Full version")
-  - Metal remake by **RichaadEB**: https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R
-- Neither reference is licensed for redistribution. Keep the local recording
-  out of shared builds unless redistribution rights have been confirmed.
+The repository includes the stereo Ogg Vorbis file. To recreate it from
+the local source video, move the existing Ogg aside and run this from the
+project root. The duration trims the recording's trailing silence.
+
+```sh
+ffmpeg -n -i satanbugsong.webm -map 0:a:0 -vn -map_metadata -1 \
+  -t 128.04 -af volume=-4dB -c:a libvorbis -q:a 6 audio/satanbug.ogg
+godot --headless --import --path .
+```
 
 [project]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Beeautiful.csproj#L75-L89
 [victory]: https://github.com/chrismcfee/Beeautiful/blob/7e4d0c2/Beeautiful/Beeautiful/Beeautiful/Game1.cs#L924-L927

@@ -42,7 +42,7 @@ func _ready() -> void:
 	player.bee.scale = Vector3.ONE * 4.25
 	player.fired.connect(sounds.play.bind(&"sting"))
 	player.shield_raised.connect(sounds.play.bind(&"shield"))
-	# The local soundtrack is optional. Load it before the first encounter.
+	# Allow builds that omit the soundtrack to play with sound effects alone.
 	if ResourceLoader.exists(BOSS_THEME):
 		var theme := load(BOSS_THEME) as AudioStreamOggVorbis
 		if theme:
