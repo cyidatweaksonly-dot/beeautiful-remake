@@ -10,11 +10,18 @@ Shield              Hold Shift               Hold B / Circle
 Pause or resume     Esc                      Start
 Restart (menu)      R                        X / Square
 Quit (menu)         Q                        Y / Triangle
+Graphics (menu)     G                        RB / R1
 Fullscreen          F11 or Alt+Enter         Back / Select
 
 Pause to click Restart or Quit. Restart begins a new run in Clover Meadow
 with five lives and zero score. Both buttons are also on the results screen.
-Quit closes the game from any menu. Alt+F4 works at any time.
+Alt+F4 closes the game at any time.
+
+Graphics is available from the title, pause and results screens. Ray-traced
+shadows, stage lighting, ambient occlusion and bloom all start off. Click a
+row or use Up/Down or the D-pad to select it and Space or A to toggle it.
+Changes save automatically. In Graphics, R or X resets all four effects to
+off. Esc or B returns to the previous menu.
 
 You have five lives for five levels. Defeat both giant Satanbugs to win.
 

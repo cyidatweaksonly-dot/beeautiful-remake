@@ -9,6 +9,7 @@ extends Node
 ##   Start — pause
 ##   X (left face button) — restart from pause or results
 ##   Y (top face button) — quit from a menu
+##   Right bumper — graphics settings from a menu
 ##   Back / Select — toggle fullscreen
 
 const DEADZONE := 0.25
@@ -58,6 +59,16 @@ const BINDINGS := {
 		"keys": [KEY_Q],
 		"axes": [],
 		"buttons": [JOY_BUTTON_Y],
+	},
+	"graphics": {
+		"keys": [KEY_G],
+		"axes": [],
+		"buttons": [JOY_BUTTON_RIGHT_SHOULDER],
+	},
+	"ui_cancel": {
+		"keys": [],
+		"axes": [],
+		"buttons": [JOY_BUTTON_B],
 	},
 	"ui_toggle_fullscreen": {
 		"keys": [KEY_F11],

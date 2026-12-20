@@ -1,5 +1,4 @@
 # Things to do
 
-* ray tracing, other graphical improvements
 * remove the hidden 99-lives debug mode before release
 

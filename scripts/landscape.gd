@@ -1,6 +1,8 @@
 extends Node3D
 ## Repeat three copies of one strip of scenery beneath the flight plane.
 
+signal level_changed(index: int)
+
 const PERIOD := 28.0
 const FROST := Color("9aeeff")
 const GREENS := [Color("14685d"), Color("298665"), Color("47985c"), Color("6aa85e")]
@@ -40,6 +42,7 @@ func show_level(index: int) -> void:
 		BeeRun.Level.GROVE: _grove()
 		BeeRun.Level.RIFT: _rift()
 	_build_strip()
+	level_changed.emit(index)
 
 
 func _meadow() -> void:

@@ -5,14 +5,21 @@
 [ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
 [ext_resource type="Script" path="res://scripts/landscape.gd" id="4_landscape"]
 [ext_resource type="Script" path="res://scripts/sounds.gd" id="5_sounds"]
+[ext_resource type="Script" path="res://scripts/graphics.gd" id="6_graphics"]
 
 [sub_resource type="Environment" id="sky"]
+resource_local_to_scene = true
 background_mode = 1
 background_color = Color(0.04, 0.14, 0.16, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.79, 0.88, 1, 1)
 ambient_light_sky_contribution = 0.0
 ambient_light_energy = 0.57
+ssao_radius = 0.02
+ssao_intensity = 2.25
+glow_intensity = 0.35
+glow_hdr_threshold = 0.72
+glow_hdr_scale = 0.3
 
 [node name="Main" instance=ExtResource("1_arena")]
 
@@ -56,3 +63,6 @@ script = ExtResource("3_hud")
 [node name="Run" type="Node" parent="."]
 process_mode = 3
 script = ExtResource("2_run")
+
+[node name="Graphics" type="Node" parent="."]
+script = ExtResource("6_graphics")

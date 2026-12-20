@@ -46,6 +46,7 @@ start a new run after victory or game over.
 | Pause / resume | Esc | Start |
 | Restart from pause or results | R | X / Square |
 | Quit from a menu | Q | Y / Triangle |
+| Graphics settings from a menu | G | RB / R1 |
 | Toggle fullscreen | F11 or Alt+Enter | Back / Select |
 
 Pause to click **Restart** for a fresh run in Clover Meadow with five lives
@@ -55,6 +56,13 @@ disabled during flight.
 
 Use the game’s own window for fullscreen. If Godot embeds the game in the
 editor, launch it separately with `godot --path .`.
+
+**Graphics:** Ray-traced shadows, stage lighting, ambient occlusion and bloom
+all start **off**. Open **Graphics** from the title, pause or results screen.
+Click a row, or select it with Up/Down or the D-pad and toggle with Space
+or A. Changes apply immediately and save locally in `user://graphics.cfg`.
+Inside Graphics, **R / X** resets all four effects to off and **Esc / B**
+returns to the previous menu.
 
 **Watch the blue beetles.** They block enemy shots. Destroy a large one and
 it breaks into two to five smaller ones. Yellow bees aim fans of eleven shots
@@ -105,6 +113,11 @@ VSync follows the display's refresh rate with no additional FPS cap. Godot
 interpolates player, enemy and projectile motion between simulation ticks
 for smooth movement at 240 Hz and above. Input and combat still run at 60 Hz.
 Use `godot --path . --print-fps` to measure the frame rate on your display.
+
+The optional [shadow shader](shaders/ray_shadows.gdshader) traces rays from
+the ground toward a disk of sky. It uses ellipsoids fitted to animated bodies,
+wings and claws. This runs in the Compatibility renderer on regular GPU shader
+cores and requires no dedicated ray-tracing hardware.
 
 After importing, run the [gameplay checks](tests/gameplay.gd) with
 `godot --headless --fixed-fps 60 --script res://tests/gameplay.gd`. Repeat

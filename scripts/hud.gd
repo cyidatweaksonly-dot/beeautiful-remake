@@ -7,12 +7,17 @@ const CREAM := Color("fff6d9")
 const MINT := Color("63eff1")
 const RED := Color("ff5268")
 const BUTTON := Rect2(463, 482, 354, 64)
+const GRAPHICS_BACK := Rect2(675, 620, 200, 42)
+const GRAPHICS_RESET := Rect2(405, 620, 245, 42)
 const MENU_GAP := 16.0
 const CREDITS := "Game by Christopher McFee     •     Creative Director: Michał Pando     •     2015 sprites: Daniel Mallon"
 
 @onready var game: BeeRun = $"../Run"
 @onready var camera: Camera3D = $"../Camera3D"
+@onready var graphics = $"../Graphics"
 
+var graphics_open := false
+var _selection := 0
 var _font := FontVariation.new()
 var _display := FontVariation.new()
 var _effects: Array[Dictionary] = []
@@ -46,6 +51,7 @@ func _menu_buttons() -> Dictionary[StringName, Rect2]:
 	var buttons: Dictionary[StringName, Rect2] = {}
 	if game.state == BeeRun.State.PAUSED:
 		buttons[&"restart"] = Rect2(0, 567, 174, 40)
+	buttons[&"graphics"] = Rect2(0, 567, 205, 40)
 	if get_window().fullscreen_shortcut_enabled:
 		buttons[&"fullscreen"] = Rect2(0, 567, 270, 40)
 	buttons[&"quit"] = Rect2(0, 567, 174, 40)
@@ -67,6 +73,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if game.state == BeeRun.State.PLAYING:
 		return
 
+	if event.is_action_pressed("graphics"):
+		_set_graphics_open(not graphics_open)
+		return
+	if graphics_open:
+		get_viewport().set_input_as_handled()
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_click_graphics(to_local(event.position))
+		return
+
 	var clicked := &""
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var point := to_local(event.position)
@@ -81,12 +96,50 @@ func _unhandled_input(event: InputEvent) -> void:
 			if buttons[action].has_point(point):
 				clicked = action
 				break
-	if clicked == &"fullscreen":
+	if clicked == &"graphics":
+		_set_graphics_open(true)
+	elif clicked == &"fullscreen":
 		InputSetup.toggle_fullscreen()
 	elif clicked == &"quit" or event.is_action_pressed("quit"):
 		game.quit_game()
 	elif game.state != BeeRun.State.TITLE and (clicked == &"restart" or event.is_action_pressed("restart")):
 		game.start()
+
+
+func _set_graphics_open(value: bool) -> void:
+	graphics_open = value
+	_selection = 0
+
+
+func _graphics_row(index: int) -> Rect2:
+	return Rect2(320, 333 + 70 * index, 640, 59)
+
+
+func _click_graphics(point: Vector2) -> void:
+	if GRAPHICS_BACK.has_point(point):
+		_set_graphics_open(false)
+	elif GRAPHICS_RESET.has_point(point):
+		graphics.reset()
+	else:
+		for i in graphics.OPTIONS.size():
+			if _graphics_row(i).has_point(point):
+				_selection = i
+				graphics.toggle(graphics.OPTIONS.keys()[i])
+				return
+
+
+func graphics_input() -> void:
+	var options: Array = graphics.OPTIONS.keys()
+	if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("ui_cancel"):
+		_set_graphics_open(false)
+	elif Input.is_action_just_pressed("restart"):
+		graphics.reset()
+	elif Input.is_action_just_pressed("move_up"):
+		_selection = wrapi(_selection - 1, 0, options.size())
+	elif Input.is_action_just_pressed("move_down"):
+		_selection = wrapi(_selection + 1, 0, options.size())
+	elif Input.is_action_just_pressed("fire") or Input.is_action_just_pressed("ui_accept", true):
+		graphics.toggle(options[_selection])
 
 
 func clear() -> void:
@@ -168,6 +221,7 @@ func _prompt(value: String) -> void:
 	var buttons := _menu_buttons()
 	if buttons.has(&"restart"):
 		_menu_button(buttons.restart, "RESTART", "X" if _pad else "R")
+	_menu_button(buttons.graphics, "GRAPHICS", "RB" if _pad else "G")
 	if buttons.has(&"fullscreen"):
 		var fullscreen := get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 		_menu_button(buttons.fullscreen, "EXIT FULLSCREEN" if fullscreen else "FULLSCREEN", "BACK" if _pad else "F11")
@@ -180,6 +234,39 @@ func _prompt(value: String) -> void:
 		_text(CREDITS, 640, 694, 15, CREAM, 4)
 
 
+func _draw_graphics() -> void:
+	if game.state != BeeRun.State.TITLE:
+		draw_rect(Rect2(0, 0, 1280, 720), Color("08132670"))
+	_title("GRAPHICS", 301, 42)
+	var i := 0
+	for option in graphics.OPTIONS:
+		var row := _graphics_row(i)
+		var active: bool = graphics.enabled[option]
+		var selected := i == _selection
+		var hover := row.has_point(get_local_mouse_position())
+		_panel(row.grow(3), HONEY if selected else (MINT if hover else Color("375779")), 23)
+		_panel(row, Color("24405a") if selected or hover else INK, 21)
+		var text: Array = graphics.OPTIONS[option]
+		draw_string(_font, row.position + Vector2(39, 25), text[0].to_upper(),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 19, CREAM)
+		draw_string(_font, row.position + Vector2(39, 46), text[1],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("bdd5e7"))
+		var chip := Rect2(row.position + Vector2(506, 13), Vector2(100, 33))
+		_panel(chip, MINT if active else Color("415774"), 12)
+		var center := chip.get_center()
+		var ink := INK if active else CREAM
+		draw_circle(center + Vector2(28 if active else -28, 0), 8, ink, true, -1, true)
+		_text("ON" if active else "OFF", center.x + (-11 if active else 11), center.y + 6, 16, ink)
+		i += 1
+	_menu_button(GRAPHICS_RESET, "RESET TO OFF", "X" if _pad else "R")
+	_menu_button(GRAPHICS_BACK, "BACK", "B" if _pad else "ESC")
+	var hint := "D-PAD   Select      A   Toggle" if _pad else "UP / DOWN   Select      SPACE   Toggle"
+	if graphics.save_error:
+		_text("Could not save settings. Changes apply for this session only.", 640, 696, 17, HONEY, 5)
+	else:
+		_text(hint + "      •      Changes save automatically", 640, 696, 17, CREAM, 5)
+
+
 func _draw() -> void:
 	# Mask the area outside the playfield at non-widescreen aspect ratios.
 	var pad := position / scale
@@ -189,6 +276,9 @@ func _draw() -> void:
 	if pad.y > 0.01:
 		draw_rect(Rect2(0, -pad.y, 1280, pad.y), INK)
 		draw_rect(Rect2(0, 720, 1280, pad.y), INK)
+	if graphics_open:
+		_draw_graphics()
+		return
 	if game.state == BeeRun.State.TITLE:
 		_title("BEEAUTIFUL", 395, 108)
 		_prompt("PRESS A TO FLY" if _pad else "PRESS SPACE TO FLY")

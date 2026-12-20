@@ -236,6 +236,9 @@ func _finish(result: State) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if hud.graphics_open:
+		hud.graphics_input()
+		return
 	if state in [State.TITLE, State.LOST, State.WON]:
 		# Require plain Enter so Alt+Enter can toggle fullscreen without starting a run.
 		if Input.is_action_just_pressed("fire") or Input.is_action_just_pressed("ui_accept", true):

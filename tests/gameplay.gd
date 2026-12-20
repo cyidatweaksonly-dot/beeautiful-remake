@@ -7,6 +7,7 @@ var game: BeeRun
 var errors := 0
 var enemy_shots := 0
 var expect_music := not OS.get_cmdline_user_args().has("--no-music")
+var graphics_path := "user://graphics-test-%d-%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 
 
 func _initialize() -> void:
@@ -80,6 +81,71 @@ func _click_button(rect: Rect2) -> void:
 		event.pressed = down
 		Input.parse_input_event(event)
 		await _frames(2)
+
+
+func _check_graphics() -> void:
+	var hud = game.hud
+	var graphics = hud.graphics
+	var sky: Environment = hud.camera.environment
+	_check(not graphics.enabled.values().has(true) and not FileAccess.file_exists(graphics_path),
+			"all graphics upgrades start off without writing preferences")
+	_check(not sky.glow_enabled and not sky.ssao_enabled and graphics._lights.is_empty()
+			and not has_group(&"ray_shadows"), "default renderer has no optional effects")
+	for key in [KEY_G, KEY_SPACE, KEY_DOWN, KEY_ENTER]:
+		await _type_keys([key], false)
+	_check(hud.graphics_open and game.state == BeeRun.State.TITLE and has_group(&"ray_shadows")
+			and graphics._lights.size() == 3, "keyboard toggles shadows and lights without starting")
+	for button in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A]:
+		_button(button, true)
+		await _frames(2)
+		_button(button, false)
+		await _frames(2)
+	_check(sky.ssao_enabled and not sky.glow_enabled, "gamepad selects and toggles one setting")
+	await _click_button(hud._graphics_row(3))
+	_check(sky.glow_enabled and not graphics.save_error, "click toggles bloom and saves")
+	_button(JOY_BUTTON_B, true)
+	await _frames(2)
+	_button(JOY_BUTTON_B, false)
+	_check(not hud.graphics_open and game.state == BeeRun.State.TITLE, "gamepad returns to title")
+
+	# Reload the saved choices in a new arena. Non-boolean entries must stay off.
+	var config := ConfigFile.new()
+	_check(config.load(graphics_path) == OK and config.get_value("graphics", "bloom", false),
+			"graphics preferences persisted")
+	config.set_value("graphics", "bloom", "true")
+	config.save(graphics_path)
+	current_scene.free()
+	await _load_game()
+	hud = game.hud
+	graphics = hud.graphics
+	sky = hud.camera.environment
+	_check(sky.ssao_enabled and not sky.glow_enabled and graphics.enabled.ray_tracing
+			and graphics.enabled.lighting, "reload honors only explicit boolean opt-ins")
+	game.start()
+	game._open_level(BeeRun.Level.GROVE)
+	var luna := game.spawn(Bug.Kind.LUNA, 0, -1)
+	await _type_keys([KEY_G], false)
+	_check(not hud.graphics_open and get_nodes_in_group(&"ray_shadows").any(luna.is_ancestor_of),
+			"new enemies cast shadows and graphics stays closed in flight")
+	game.set_paused(true)
+	var stopped := game.phase_time
+	_button(JOY_BUTTON_RIGHT_SHOULDER, true)
+	await _frames(2)
+	_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	await _type_keys([KEY_R], false)
+	_check(hud.graphics_open and not sky.ssao_enabled and not has_group(&"ray_shadows")
+			and graphics._lights.is_empty(), "reset removes effects without restarting")
+	await _type_keys([KEY_ESCAPE], false)
+	_check(not hud.graphics_open and paused and game.phase_time == stopped, "back stays paused")
+	await _click_button(hud._menu_buttons().graphics)
+	_check(hud.graphics_open, "pause menu opens graphics by mouse")
+	await _click_button(hud.GRAPHICS_BACK)
+	_check(not hud.graphics_open and paused, "mouse returns to pause menu")
+	game.set_paused(false)
+	current_scene.free()
+	await _load_game()
+	_check(not game.hud.graphics.enabled.values().has(true), "reset persists across launches")
+	DirAccess.remove_absolute(graphics_path)
 
 
 func _check_restart() -> void:
@@ -397,16 +463,23 @@ func _check_campaign() -> void:
 	_check(not music.has_stream_playback(), "victory stops the theme")
 
 
-func _run() -> void:
-	root.size = Vector2i(1280, 720)
+func _load_game() -> void:
 	var scene: Node = load("res://main.tscn").instantiate()
+	# Never read or change the player's own graphics preferences.
+	scene.get_node("Graphics").config_path = graphics_path
 	root.add_child(scene)
 	current_scene = scene
 	game = scene.get_node("Run")
 	game.rng.seed = 2015
+	await _frames(4)
+
+
+func _run() -> void:
+	root.size = Vector2i(1280, 720)
+	await _load_game()
+	await _check_graphics()
 	var player := game.player
 	var music := game.music
-	await _frames(4)
 	_check(game.state == BeeRun.State.TITLE and game.elapsed == 0, "title starts safely")
 	_check(not music.has_stream_playback(), "no music on the title screen")
 	await _check_fullscreen_shortcuts()
