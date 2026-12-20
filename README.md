@@ -28,9 +28,14 @@ Will Jerry make it out alive? **His fate is in your hands.**
 
 ## Play
 
-**Windows x64 playtest:** Extract the ZIP and double-click `Beeautiful.exe`.
-The game runs without an installer or Godot. See [PLAY.txt](docs/PLAY.txt)
-for controls and playtesting tips.
+**Windows x64:** Extract the ZIP and double-click `Beeautiful.exe`.
+
+**GNU/Linux x86-64:** Extract the `.tar.gz`, open the `Beeautiful` directory
+and run `./Beeautiful.x86_64`. If your file manager dropped the executable
+permission, run `chmod +x Beeautiful.x86_64` first.
+
+Both releases include the full soundtrack and run without an installer
+or a separate copy of Godot. See [PLAY.txt](docs/PLAY.txt) for controls and tips.
 
 **From source:** Open `project.godot` in **Godot 4.8** (standard build).
 Let the editor import the models, then press **F5**.
@@ -128,22 +133,22 @@ After importing, run the [gameplay checks](tests/gameplay.gd) with
 `godot --headless --fixed-fps 60 --script res://tests/gameplay.gd`. Repeat
 with `--fixed-fps 240` or `--fixed-fps 480` to test intermediate frames.
 
-### Build the Windows playtest
+### Build the desktop releases
 
-Install the **Windows x86_64** templates for Godot 4.8 under **Editor →
-Manage Export Templates**. On Linux, run `./tools/package_windows.sh` with
-`godot`, `curl` and `zip` on your PATH. The script downloads Godot's license
-notices, runs the gameplay checks against each exported game's data and
-writes two packages to `dist/`:
+Install the **Windows and Linux x86_64** templates for Godot 4.8 under
+**Editor → Manage Export Templates**. On GNU/Linux, run
+`./tools/package_release.sh` with `godot`, `curl`, `zip`, `tar`, `gzip` and
+`sha256sum` on your PATH. The script downloads Godot's license notices
+and runs the gameplay checks against the data embedded in each release
+executable before writing the packages to `dist/`:
 
-- `Beeautiful-Windows-x64-NoMusic.zip` includes all seven levels and sound
-  effects, with no music. Use this one for sharing unless you have permission
-  to distribute the Satanbug recording.
-- `Beeautiful-Windows-x64.zip` includes the full [soundtrack](#soundtrack).
-  The same executable is also available locally as `dist/Beeautiful.exe`.
+- `Beeautiful-Windows-x64.zip` — Windows executable, controls and licenses.
+- `Beeautiful-Linux-x86_64.tar.gz` — GNU/Linux executable, controls and licenses.
+- `SHA256SUMS` — run `sha256sum -c SHA256SUMS` from `dist/` to verify both archives.
 
-Both ZIPs include the [controls and credits](docs/PLAY.txt) and licenses.
-The builds are unsigned, so Windows may display a publisher warning.
+The standalone executables are also in `dist/`. Windows may display a
+publisher warning because the executable is unsigned. The Windows-only
+`./tools/package_windows.sh` also builds an effects-only ZIP without music.
 
 ## 3D models
 
@@ -204,8 +209,9 @@ when the first twin falls. See [how to edit and render the music](docs/DESIGN.md
 **Satanbug music:** [“U.N. Owen Was Her?”](https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R)
 from RichaadEB’s [*Bullet Hell*](https://vgmdb.net/album/73941).
 ZUN composed the original for *Touhou 6 — Embodiment of Scarlet Devil*.
-RichaadEB arranged and performed this cover. The composition and recording
-are separate from the project's [MITNC-1.0 license](LICENSE).
+RichaadEB arranged and performed this cover. Used with permission from
+ZUN and RichaadEB. The composition and recording are separate from the
+project's [MITNC-1.0 license](LICENSE).
 
 ## Provenance
 

@@ -190,8 +190,8 @@ python3 tools/music/build.py
 godot --headless --import --path .
 ```
 
-The renderer leaves the separate Satanbug recording untouched. Confirm
-redistribution rights before including that recording in a release.
+The renderer leaves the separate Satanbug recording untouched. The desktop
+releases include it with permission from ZUN and RichaadEB.
 To recreate it from the local source video, move the existing Ogg aside
 and run this from the project root. The duration trims the trailing silence.
 

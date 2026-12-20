@@ -1,6 +1,10 @@
-BEEAUTIFUL REMAKE  |  Windows x64 playtest
+BEEAUTIFUL REMAKE  |  Windows and GNU/Linux  |  x86-64
 
-Extract the ZIP and double-click Beeautiful.exe. No installation is needed.
+Windows: Extract the ZIP and double-click Beeautiful.exe.
+GNU/Linux: Extract the .tar.gz, open the Beeautiful directory and run
+./Beeautiful.x86_64. If needed, run chmod +x Beeautiful.x86_64 first.
+
+The game runs without an installer or a separate copy of Godot.
 Press Space on the keyboard or A on a controller to start or retry.
 
 Action              Keyboard                 Controller
@@ -42,6 +46,6 @@ Creative Director: Michał Pando
 Original 2015 sprites by Daniel Mallon
 Stage, Queen Luna, Prismwing and Thorn Weaver themes: Beeautiful Remake
 Satanbug theme (when included): "U.N. Owen Was Her?" from Bullet Hell,
-composed by ZUN, arranged and performed by RichaadEB. This composition
-and recording are separate from the game license.
+composed by ZUN, arranged and performed by RichaadEB. Used with permission.
+The composition and recording are separate from the game license.
 Made with Godot Engine. See the Licenses folder for notices.
