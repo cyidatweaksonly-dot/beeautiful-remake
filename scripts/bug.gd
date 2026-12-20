@@ -47,7 +47,9 @@ func _init(type: Kind, origin: Vector3, motion := Vector3.ZERO) -> void:
 		boss_scale = art.get_node("Model").scale.x
 	else:
 		art.position.y = 1.45 if is_boss() else 0.42
-		art.get_node("AnimationPlayer").play(&"Idle")
+		var animation: AnimationPlayer = art.get_node("AnimationPlayer")
+		animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+		animation.play(&"Idle")
 	if kind == Kind.YELLOW or kind == Kind.RED:
 		_base_scale = 1.18
 		art.scale = Vector3.ONE * _base_scale
@@ -144,7 +146,8 @@ func play_defeat(effects: Node3D) -> Vector3:
 	# raised bodies, not the origin of the wrapper at ground level.
 	var model: Node3D = art.get_node("Model") if kind == Kind.TWIN else art
 	model.reparent(effects)
-	var tween := model.create_tween()
+	model.reset_physics_interpolation()
+	var tween := model.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(model, "scale", model.scale * 1.12, 0.1)
 	tween.tween_property(model, "scale", Vector3.ONE * 0.01, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(model, "rotation:y", -TAU if lane > 0 else TAU, 0.5).as_relative()

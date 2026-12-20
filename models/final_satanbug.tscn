@@ -9,6 +9,7 @@ position = Vector3(0, 2.5, 0)
 scale = Vector3(1.75, 1.75, 1.75)
 
 [node name="AnimationPlayer" parent="Model" index="1"]
+callback_mode_process = 0
 autoplay = &"Idle"
 
 [editable path="Model"]

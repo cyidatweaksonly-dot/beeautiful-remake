@@ -10,6 +10,7 @@ func _ready() -> void:
 	$Bolt.visible = not hostile
 	$Venom.visible = hostile
 	rotation.y = atan2(velocity.x, velocity.z)
+	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:

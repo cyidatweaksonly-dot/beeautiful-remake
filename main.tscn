@@ -34,6 +34,7 @@ light_color = Color(0.58, 0.85, 1, 1)
 light_energy = 0.58
 
 [node name="Landscape" type="Node3D" parent="."]
+physics_interpolation_mode = 2
 script = ExtResource("4_landscape")
 
 [node name="Swarm" type="Node3D" parent="."]
@@ -49,6 +50,7 @@ volume_db = -11.0
 
 [node name="HUD" type="Node2D" parent="."]
 process_mode = 3
+physics_interpolation_mode = 2
 script = ExtResource("3_hud")
 
 [node name="Run" type="Node" parent="."]

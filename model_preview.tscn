@@ -54,6 +54,7 @@ material = SubResource("shadow_material")
 size = Vector2(1, 0.135)
 
 [node name="ModelPreview" type="Node3D"]
+physics_interpolation_mode = 2
 script = ExtResource("1_script")
 
 [node name="Camera3D" type="Camera3D" parent="."]

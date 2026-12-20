@@ -289,6 +289,7 @@ func time_to_boss() -> float:
 func spawn(kind: Bug.Kind, x: float, z: float, velocity := Vector3.ZERO) -> Bug:
 	var bug := Bug.new(kind, Vector3(x, 0, z), velocity)
 	swarm.add_child(bug)
+	bug.reset_physics_interpolation()
 	if bug.is_boss():
 		bosses.append(bug)
 	return bug

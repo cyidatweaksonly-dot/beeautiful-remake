@@ -19,6 +19,10 @@ InputSetup="*res://scripts/input_setup.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 
+[physics]
+
+common/physics_interpolation=true
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

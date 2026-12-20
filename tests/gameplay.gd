@@ -148,6 +148,32 @@ func _count_shot(shot: Sting) -> void:
 		enemy_shots += 1
 
 
+func _check_interpolation() -> void:
+	var player := game.player
+	var bug := game.spawn(Bug.Kind.SMALL, -5, -2, Vector3.BACK * 3)
+	game._shoot(Vector3(5, 0.42, -4), 0.0, 6.3)
+	var shot: Sting = game.shots.get_child(-1)
+	Input.action_press("move_right")
+	await _frames(3)
+	# At 480 FPS, eight render frames span one physics tick.
+	for i in 8:
+		await process_frame
+		var lag := (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
+		_check(player.get_global_transform_interpolated().origin.is_equal_approx(
+				player.global_position - Vector3.RIGHT * player.speed * lag), "smooth player movement")
+		_check(bug.get_global_transform_interpolated().origin.is_equal_approx(
+				bug.global_position - bug.velocity * lag), "smooth enemy movement")
+		_check(shot.get_global_transform_interpolated().origin.is_equal_approx(
+				shot.global_position - shot.velocity * lag), "smooth projectile movement")
+	Input.action_release("move_right")
+	await physics_frame
+	player.respawn(0)
+	await process_frame
+	_check(player.get_global_transform_interpolated().origin.is_equal_approx(PlayerBee.START),
+			"respawn snaps to the start without crossing the field")
+	game._clear_field()
+
+
 func _check_barrage(index: BeeRun.Level, boss: bool, minimum: int) -> void:
 	# Sample 20 seconds with a stationary target, no return fire and no deaths.
 	game.rng.seed = 2015
@@ -427,6 +453,7 @@ func _run() -> void:
 
 	game._clear_field()
 	game._next_spawn = 100.0
+	await _check_interpolation()
 	_button(JOY_BUTTON_DPAD_RIGHT, true)
 	Input.action_press("move_down")
 	Input.action_press("fire")

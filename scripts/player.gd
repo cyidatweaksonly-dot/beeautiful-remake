@@ -26,7 +26,9 @@ var _sting_timer := 0.0
 
 
 func _ready() -> void:
-	bee.get_node("AnimationPlayer").play(&"Idle")
+	var animation: AnimationPlayer = bee.get_node("AnimationPlayer")
+	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	animation.play(&"Idle")
 
 
 func respawn(protection: float) -> void:
@@ -44,6 +46,8 @@ func prepare_level(protection := 0.0) -> void:
 	recovering = false
 	$Shield.visible = protection > 0
 	_sting_timer = 0.0
+	# Spawn immediately instead of interpolating across the arena or from the title pose.
+	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:

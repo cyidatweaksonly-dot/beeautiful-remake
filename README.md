@@ -101,8 +101,14 @@ godot --headless --import --path .
 godot --path .
 ```
 
+VSync follows the display's refresh rate with no additional FPS cap. Godot
+interpolates player, enemy and projectile motion between simulation ticks
+for smooth movement at 240 Hz and above. Input and combat still run at 60 Hz.
+Use `godot --path . --print-fps` to measure the frame rate on your display.
+
 After importing, run the [gameplay checks](tests/gameplay.gd) with
-`godot --headless --fixed-fps 60 --script res://tests/gameplay.gd`.
+`godot --headless --fixed-fps 60 --script res://tests/gameplay.gd`. Repeat
+with `--fixed-fps 240` or `--fixed-fps 480` to test intermediate frames.
 
 ### Build the Windows playtest
 
