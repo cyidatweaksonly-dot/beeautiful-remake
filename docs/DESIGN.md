@@ -148,17 +148,30 @@ twins with the basic weapon.
 | **MonoGame** | Closest spiritual successor to XNA (C#) | No built-in gamepad abstraction, needs SDL plumbing |
 | **Web (canvas + Gamepad API)** | Runs anywhere, gamepad API is trivial | Less "native game" feel |
 
-## Audio / boss theme
+## Music
 
-The [Satanbug theme](../README.md#satanbug-soundtrack) plays in Amber Hive
-and Cinder Rift during the Satanbug fights. Queen Luna uses synthesized
-sounds. A single music player follows the game pause state, independently
-of the menu and result sounds. Builds that omit the track use sound effects
-alone. Confirm redistribution rights before including the track in a release.
+One music player handles the [soundtrack](../README.md#soundtrack).
+The four wave themes last 60, 64, 72 and 64 seconds. Each starts after the
+intro and plays through any boss warning. Boss music starts on entry and
+loops until the fight ends. Cinder Rift goes straight from the intro to the
+Satanbug reprise. The effects-only build omits all six recordings.
 
-The repository includes the stereo Ogg Vorbis file. To recreate it from
-the local source video, move the existing Ogg aside and run this from the
-project root. The duration trims the recording's trailing silence.
+The five original pieces use synthesized instruments and drums. Edit the
+[score](../tools/music/score.py) to change the notes, chords and rhythms.
+The [renderer](../tools/music/build.py) sets the tempo from the bar count
+and duration. Queen Luna's theme uses two beats per 0.68-second ring attack.
+The checked-in Ogg files are ready to play. To regenerate them, use Python
+3.10+ with NumPy and FFmpeg with libvorbis:
+
+```sh
+python3 tools/music/build.py
+godot --headless --import --path .
+```
+
+The renderer leaves the separate Satanbug recording untouched. Confirm
+redistribution rights before including that recording in a release.
+To recreate it from the local source video, move the existing Ogg aside
+and run this from the project root. The duration trims the trailing silence.
 
 ```sh
 ffmpeg -n -i satanbugsong.webm -map 0:a:0 -vn -map_metadata -1 \

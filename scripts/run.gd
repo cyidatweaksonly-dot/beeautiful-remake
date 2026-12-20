@@ -26,7 +26,14 @@ const INTRO_TIME := 3.0
 const WARNING_TIME := 10.0
 const BURST_ROWS := 6
 const ENEMY_SHOT_SPEED_SCALE := 0.85
-const BOSS_THEME := "res://audio/satanbug.ogg"
+const WAVE_THEMES := {
+	Level.MEADOW: "res://audio/clover_meadow.ogg",
+	Level.POND: "res://audio/lily_pond.ogg",
+	Level.HIVE: "res://audio/amber_hive.ogg",
+	Level.GROVE: "res://audio/moonlit_grove.ogg",
+}
+const SATANBUG_THEME := "res://audio/satanbug.ogg"
+const LUNA_THEME := "res://audio/queen_luna.ogg"
 
 @onready var player: PlayerBee = $"../Player"
 @onready var swarm: Node3D = $"../Swarm"
@@ -34,7 +41,7 @@ const BOSS_THEME := "res://audio/satanbug.ogg"
 @onready var hud = $"../HUD"
 @onready var landscape = $"../Landscape"
 @onready var sounds = $"../Sounds"
-@onready var boss_music: AudioStreamPlayer = $"../BossMusic"
+@onready var music: AudioStreamPlayer = $"../Music"
 
 var state := State.TITLE
 var phase := Phase.INTRO
@@ -50,6 +57,7 @@ var streak := 0
 var elapsed := 0.0
 var bosses: Array[Bug] = []
 var rng := RandomNumberGenerator.new()
+var _themes: Dictionary[String, AudioStreamOggVorbis] = {}
 var _debug_step := 0
 var _next_spawn := 0.0
 var _waves_without_gunner := 0
@@ -58,25 +66,50 @@ var _warned := false
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
 	player.set_physics_process(false)
 	player.position.z = -4.35
 	player.bee.rotation_degrees = Vector3(-15, 17, -9)
 	player.bee.scale = Vector3.ONE * 4.25
 	player.fired.connect(sounds.play.bind(&"sting"))
 	player.shield_raised.connect(sounds.play.bind(&"shield"))
-	# Allow builds that omit the soundtrack to play with sound effects alone.
-	if ResourceLoader.exists(BOSS_THEME):
-		var theme := load(BOSS_THEME) as AudioStreamOggVorbis
+	# Load before combat. The effects-only export omits all of these files.
+	for path: String in WAVE_THEMES.values() + [SATANBUG_THEME, LUNA_THEME]:
+		if not ResourceLoader.exists(path):
+			continue
+		var theme := load(path) as AudioStreamOggVorbis
 		if theme:
-			theme.loop = true
-			boss_music.stream = theme
+			# Wave scores fit their clocks; only untimed fights need to repeat.
+			theme.loop = path in [SATANBUG_THEME, LUNA_THEME]
+			_themes[path] = theme
+
+
+func _play_theme(path: String) -> void:
+	music.stream = _themes.get(path)
+	if music.stream:
+		music.play()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_debug_step = 0
 		if state == State.PLAYING:
 			set_paused(true)
+
+
+func quit_game(exit_code := 0) -> void:
+	if music.has_stream_playback():
+		# stop() schedules a final mix. Give the audio thread time to release
+		# the stream, even when quitting from pause or running at fixed FPS.
+		set_physics_process(false)
+		var playback: WeakRef = weakref(music.get_stream_playback())
+		music.stop()
+		var deadline := Time.get_ticks_msec() + 250
+		while playback.get_ref() and Time.get_ticks_msec() < deadline:
+			await get_tree().process_frame
+	get_tree().quit(exit_code)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -106,7 +139,7 @@ func set_paused(value: bool) -> void:
 
 
 func _clear_field() -> void:
-	boss_music.stop()
+	music.stop()
 	for container in [swarm, shots]:
 		for child in container.get_children():
 			child.queue_free()
@@ -148,6 +181,7 @@ func _launch() -> void:
 		return
 	phase = Phase.WAVE
 	phase_time = 0
+	_play_theme(WAVE_THEMES[level_index])
 	if level_index != Level.MEADOW:
 		_spawn_wave()
 		return
@@ -164,6 +198,7 @@ func _start_boss() -> void:
 	hud.clear()
 	phase = Phase.BOSS
 	phase_time = 0
+	_play_theme(LUNA_THEME if level_index == Level.GROVE else SATANBUG_THEME)
 	match level_index:
 		Level.HIVE:
 			spawn(Bug.Kind.BOSS, 0, -11)
@@ -188,7 +223,7 @@ func _complete_level() -> void:
 
 func _finish(result: State) -> void:
 	state = result
-	boss_music.stop()
+	music.stop()
 	get_tree().paused = true
 	sounds.play(&"victory" if result == State.WON else &"loss")
 
@@ -244,8 +279,6 @@ func spawn(kind: Bug.Kind, x: float, z: float, velocity := Vector3.ZERO) -> Bug:
 	var bug := Bug.new(kind, Vector3(x, 0, z), velocity)
 	swarm.add_child(bug)
 	if bug.is_boss():
-		if kind != Bug.Kind.LUNA and bosses.is_empty() and boss_music.stream:
-			boss_music.play()
 		bosses.append(bug)
 	return bug
 

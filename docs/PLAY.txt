@@ -29,7 +29,8 @@ Credits
 Game by Christopher McFee
 Creative Director: Michał Pando
 Original 2015 sprites by Daniel Mallon
+Original stage and Queen Luna themes (when included): Beeautiful Remake
 Satanbug theme (when included): "U.N. Owen Was Her?" from Bullet Hell,
-composed by ZUN, arranged and performed by RichaadEB. The music is
-separate from the game license.
+composed by ZUN, arranged and performed by RichaadEB. This composition
+and recording are separate from the game license.
 Made with Godot Engine. See the Licenses folder for notices.

@@ -84,7 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if clicked == &"fullscreen":
 		InputSetup.toggle_fullscreen()
 	elif clicked == &"quit" or event.is_action_pressed("quit"):
-		get_tree().quit()
+		game.quit_game()
 	elif game.state != BeeRun.State.TITLE and (clicked == &"restart" or event.is_action_pressed("restart")):
 		game.start()
 

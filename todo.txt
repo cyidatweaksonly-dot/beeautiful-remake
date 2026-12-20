@@ -1,6 +1,5 @@
 # Things to do
 
-* music for other stages (not just satanbug)
 * test actual joystick/fightstick hardware
 * 240hz support
 * ray tracing, other graphical improvements

@@ -113,10 +113,10 @@ notices, runs the gameplay checks against each exported game's data and
 writes two packages to `dist/`:
 
 - `Beeautiful-Windows-x64-NoMusic.zip` includes all five levels and sound
-  effects. Use this one for sharing unless you have permission to distribute
-  the Satanbug recording.
-- `Beeautiful-Windows-x64.zip` includes the recording. The same executable
-  is also available locally as `dist/Beeautiful.exe`.
+  effects, with no music. Use this one for sharing unless you have permission
+  to distribute the Satanbug recording.
+- `Beeautiful-Windows-x64.zip` includes the full [soundtrack](#soundtrack).
+  The same executable is also available locally as `dist/Beeautiful.exe`.
 
 Both ZIPs include the [controls and credits](docs/PLAY.txt) and licenses.
 The builds are unsigned, so Windows may display a publisher warning.
@@ -147,12 +147,23 @@ Double-click [finale_preview.tscn](finale_preview.tscn) and press **F6** to
 fly the player between the two oversized Satanbugs. The bosses animate in
 place for this [size comparison](docs/finale.png). Use **F5** for the live fight.
 
-## Satanbug soundtrack
+## Soundtrack
 
-Both Satanbug fights use the included [Satanbug theme](audio/satanbug.ogg).
-The song starts as Satanbug flies in, pauses with the game and loops
-until the last Satanbug falls or the run ends. Queen Luna has her own
-synthesized entrance and wing sounds.
+Each wave has an original theme that starts with the first enemies and
+runs for the length of the wave. The level intros leave room for the
+launch and level-clear sounds. Pausing also pauses the music.
+
+| Listen | Length | Arrangement |
+|---|---:|---|
+| [Clover Meadow](audio/clover_meadow.ogg) | 1:00 | Bright reed melody and offbeat chords |
+| [Lily Pond](audio/lily_pond.ogg) | 1:04 | Swing rhythm with a mallet lead |
+| [Amber Hive](audio/amber_hive.ogg) | 1:12 | Fast brass riff and picked bass |
+| [Moonlit Grove](audio/moonlit_grove.ogg) | 1:04 | Flute over a rippling bell pattern |
+| [Queen Luna](audio/queen_luna.ogg) | 0:43.52 | The Grove melody returns as a faster string duet |
+
+Queen Luna and [Satanbug](audio/satanbug.ogg) have separate looping boss
+themes. Both Satanbug fights use the same recording, which keeps playing
+when the first twin falls. See [how to edit and render the music](docs/DESIGN.md#music).
 
 ## Credits
 
@@ -160,7 +171,9 @@ synthesized entrance and wing sounds.
 
 **Daniel Mallon** created the original sprites for [*Beeautiful* (2015)](https://github.com/chrismcfee/Beeautiful).
 
-**Music credit:** [“U.N. Owen Was Her?”](https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R)
+**Original stage and Queen Luna music:** [Score and synthesizer](tools/music/).
+
+**Satanbug music:** [“U.N. Owen Was Her?”](https://open.spotify.com/track/2XzbqH2TX8rAHEsDdziR0R)
 from RichaadEB’s [*Bullet Hell*](https://vgmdb.net/album/73941).
 ZUN composed the original for *Touhou 6 — Embodiment of Scarlet Devil*.
 RichaadEB arranged and performed this cover. The composition and recording

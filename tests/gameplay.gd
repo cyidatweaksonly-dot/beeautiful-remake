@@ -107,7 +107,7 @@ func _check_restart() -> void:
 	_check(game.lives == BeeRun.LIVES and game.score == 0 and game.streak == 0
 			and game.player.level == 1 and game.player.charge == PlayerBee.MAX_CHARGE, "reset player and score")
 	_check(game.bosses.is_empty() and game.swarm.get_child_count() == 0 and game.shots.get_child_count() == 0
-			and not game.boss_music.has_stream_playback(), "restart clears the field and stops the music")
+			and not game.music.has_stream_playback(), "restart clears the field and stops the music")
 	game.set_paused(true)
 	_button(JOY_BUTTON_X, true)
 	await _frames(2)
@@ -164,8 +164,38 @@ func _check_barrage(index: BeeRun.Level, boss: bool, minimum: int) -> void:
 		_check(shot.velocity.length() <= 6.3 * 0.85 + 0.001, label + ": reduced bullet speed")
 
 
+func _check_theme(name: String, wave_duration := 0.0) -> void:
+	var path := "res://audio/%s.ogg" % name
+	var track := game.music.stream as AudioStreamOggVorbis
+	if not expect_music:
+		_check(not ResourceLoader.exists(path) and not game.music.has_stream_playback(),
+				"effects-only build excludes " + name)
+		return
+	_check(game.music.playing and track != null and track.resource_path == path, "playing " + name)
+	if track:
+		if wave_duration > 0.0:
+			_check(not track.loop and absf(track.get_length() - wave_duration) < 0.05,
+					name + " fits its wave clock")
+		else:
+			_check(track.loop and track.get_length() > 0, name + " loops throughout the fight")
+
+
+func _check_music_pause() -> void:
+	var music := game.music
+	if not music.playing:
+		return
+	var playback := music.get_stream_playback()
+	game.set_paused(true)
+	await _frames(2)
+	_check(music.stream_paused, "pause also freezes the soundtrack")
+	game.set_paused(false)
+	await _frames(2)
+	_check(music.playing and music.get_stream_playback() == playback, "resume the same track")
+
+
 func _check_intro(index: BeeRun.Level) -> void:
 	_check(game.level_index == index and game.phase == BeeRun.Phase.INTRO, "next level intro")
+	_check(not game.music.has_stream_playback(), "leave the intro clear for the level cue")
 	_check(game.landscape.current_level == index, "scenery follows level")
 	_check(game.shots.get_child_count() == 0 and game.swarm.get_child_count() == 0, "clear the field")
 	_check(not game.player.recovering and game.player.charge == PlayerBee.MAX_CHARGE, "fresh shield")
@@ -176,12 +206,14 @@ func _check_intro(index: BeeRun.Level) -> void:
 	if index != BeeRun.Level.RIFT:
 		_check(game.phase == BeeRun.Phase.WAVE and game.level.duration >= 60.0,
 				"each wave lasts at least a minute")
+		_check_theme(["clover_meadow", "lily_pond", "amber_hive", "moonlit_grove"][index], game.level.duration)
 
 
 func _check_campaign() -> void:
-	var music := game.boss_music
+	var music := game.music
 	var player := game.player
 	await _check_intro(BeeRun.Level.MEADOW)
+	await _check_music_pause()
 	game.score = 4500
 	game.lives = 3
 	game.streak = 21
@@ -210,21 +242,14 @@ func _check_campaign() -> void:
 	game.phase_time = game.level.duration - BeeRun.WARNING_TIME
 	await _frames(2)
 	_check(game._warned and game.bosses.is_empty(), "ten-second warning")
-	_check(not music.has_stream_playback(), "warning precedes the music")
+	_check_theme("amber_hive", game.level.duration)
 	game.phase_time = game.level.duration
 	await _frames(90)
 	_check(game.phase == BeeRun.Phase.BOSS and game.bosses.size() == 1
 			and game.bosses[0].kind == Bug.Kind.BOSS, "first Satanbug")
 	_check(game.shots.get_child_count() >= 27, "boss fires several rows")
-	_check(music.playing == expect_music, "first boss music matches the build")
-	if music.playing:
-		var playback := music.get_stream_playback()
-		game.set_paused(true)
-		await _frames(2)
-		_check(music.stream_paused, "pause also freezes the soundtrack")
-		game.set_paused(false)
-		await _frames(2)
-		_check(music.playing and music.get_stream_playback() == playback, "resume the same track")
+	_check_theme("satanbug")
+	await _check_music_pause()
 	game.elapsed = 300
 	game.phase_time = 200
 	await _frames(2)
@@ -244,10 +269,11 @@ func _check_campaign() -> void:
 	game.phase_time = game.level.duration - BeeRun.WARNING_TIME
 	await _frames(2)
 	_check(game._warned and game.bosses.is_empty(), "Luna warning")
+	_check_theme("moonlit_grove", game.level.duration)
 	game.phase_time = game.level.duration
 	await _frames(84)
 	_check(game.bosses.size() == 1 and game.bosses[0].kind == Bug.Kind.LUNA, "Luna follows Satanbug")
-	_check(not music.has_stream_playback(), "save Satanbug's theme for the reprise")
+	_check_theme("queen_luna")
 	var luna := game.bosses[0]
 	_check(luna.art.get_node("AnimationPlayer").is_playing(), "Luna's wings are animated")
 	_check(luna.touches(luna.position, 0) and luna.touches(luna.position + Vector3(2.4, 0, -1), 0)
@@ -266,7 +292,7 @@ func _check_campaign() -> void:
 	await _check_intro(BeeRun.Level.RIFT)
 	await _frames(150)
 	_check(game.phase == BeeRun.Phase.BOSS and game.bosses.size() == 2, "immediate twin reprise")
-	_check(music.playing == expect_music, "twin boss music matches the build")
+	_check_theme("satanbug")
 	var twin_track := music.get_stream_playback() if music.playing else null
 	for boss in game.bosses:
 		_check(boss.kind == Bug.Kind.TWIN and is_equal_approx(boss.boss_scale, 1.75), "giant twins")
@@ -299,15 +325,10 @@ func _run() -> void:
 	game = scene.get_node("Run")
 	game.rng.seed = 2015
 	var player := game.player
-	var music := game.boss_music
-	if expect_music:
-		_check(music.stream is AudioStreamOggVorbis and music.stream.loop, "bundled looping boss theme")
-	else:
-		_check(music.stream == null and not ResourceLoader.exists(BeeRun.BOSS_THEME),
-				"the no-music build must exclude the recording")
+	var music := game.music
 	await _frames(4)
 	_check(game.state == BeeRun.State.TITLE and game.elapsed == 0, "title starts safely")
-	_check(not music.has_stream_playback(), "no boss music on the title screen")
+	_check(not music.has_stream_playback(), "no music on the title screen")
 	await _check_fullscreen_shortcuts()
 	await _type_keys(BUZZ, false)
 	_check(not game.debug_lives and game.lives == 5, "debug code needs Shift")
@@ -427,6 +448,7 @@ func _run() -> void:
 		player.grace = 0
 		game._hit_player()
 	_check(game.state == BeeRun.State.LOST and game.lives == 0, "fifth death ends the run")
+	_check(not music.has_stream_playback(), "game over stops the wave music")
 	Input.action_press("fire")
 	await _frames(2)
 	Input.action_release("fire")
@@ -449,9 +471,7 @@ func _run() -> void:
 	await _check_barrage(BeeRun.Level.POND, false, 300)
 	await _check_barrage(BeeRun.Level.HIVE, false, 340)
 	await _check_barrage(BeeRun.Level.GROVE, false, 220)
-	_check(not music.has_stream_playback(), "retry and normal waves have no theme")
+	_check_theme("moonlit_grove", game.level.duration)
+	game.set_paused(true)
 	print("Gameplay checks: %d errors" % errors)
-	paused = false
-	scene.queue_free()
-	await _frames(3)
-	quit(errors)
+	game.quit_game(errors)
