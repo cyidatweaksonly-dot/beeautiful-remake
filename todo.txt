@@ -1,6 +1,5 @@
 # Things to do
 
 * music for other stages (not just satanbug)
-* executable for distribution to testers (pre-release)
 * test actual joystick/fightstick hardware
 

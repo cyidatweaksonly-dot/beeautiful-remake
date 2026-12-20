@@ -28,9 +28,15 @@ Will Jerry make it out alive? **His fate is in your hands.**
 
 ## Play
 
-Open `project.godot` in **Godot 4.8** (standard build). Let the editor import
-the models, press **F5**, then press **Space** or **A** on the title screen.
-The same buttons start a new run after victory or game over.
+**Windows x64 playtest:** Extract the ZIP and double-click `Beeautiful.exe`.
+The game runs without an installer or Godot. See [PLAY.txt](docs/PLAY.txt)
+for controls and playtesting tips.
+
+**From source:** Open `project.godot` in **Godot 4.8** (standard build).
+Let the editor import the models, then press **F5**.
+
+Press **Space** or **A** on the title screen to play. The same buttons
+start a new run after victory or game over.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -92,6 +98,23 @@ godot --path .
 After importing, run the [gameplay checks](tests/gameplay.gd) with
 `godot --headless --fixed-fps 60 --script res://tests/gameplay.gd`.
 
+### Build the Windows playtest
+
+Install the **Windows x86_64** templates for Godot 4.8 under **Editor →
+Manage Export Templates**. On Linux, run `./tools/package_windows.sh` with
+`godot`, `curl` and `zip` on your PATH. The script downloads Godot's license
+notices, runs the gameplay checks against each exported game's data and
+writes two packages to `dist/`:
+
+- `Beeautiful-Windows-x64-NoMusic.zip` includes all five levels and sound
+  effects. Use this one for sharing unless you have permission to distribute
+  the Satanbug recording.
+- `Beeautiful-Windows-x64.zip` includes the recording. The same executable
+  is also available locally as `dist/Beeautiful.exe`.
+
+Both ZIPs include the [controls and credits](docs/PLAY.txt) and licenses.
+The builds are unsigned, so Windows may display a publisher warning.
+
 ## 3D models
 
 ![Player bee, yellow and red bees, small and large beetles, Satanbug and Queen Luna in the Godot preview](docs/models.png)
@@ -133,7 +156,7 @@ synthesized entrance and wing sounds.
 from RichaadEB’s [*Bullet Hell*](https://vgmdb.net/album/73941).
 ZUN composed the original for *Touhou 6 — Embodiment of Scarlet Devil*.
 RichaadEB arranged and performed this cover. The composition and recording
-are separate from the project's MIT license.
+are separate from the project's [MITNC-1.0 license](LICENSE).
 
 ## Provenance
 

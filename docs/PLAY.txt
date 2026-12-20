@@ -1,0 +1,28 @@
+BEEAUTIFUL REMAKE  |  Windows x64 playtest
+
+Extract the ZIP and double-click Beeautiful.exe. No installation is needed.
+Press Space on the keyboard or A on a controller to start or retry.
+
+Action              Keyboard                 Controller
+Move                WASD or arrows           Left stick or D-pad
+Fire                Hold Space               Hold A / Cross
+Shield              Hold Shift               Hold B / Circle
+Pause or resume     Esc                      Start
+Fullscreen          F11 or Alt+Enter         Back / Select
+Quit                Alt+F4
+
+You have five lives for five levels. Defeat both giant Satanbugs to win.
+
+* Blue beetles block enemy shots. Large ones split into smaller targets.
+* Every 20 kills in one life adds a sting to your volley, up to five.
+* Release the shield to recharge. If it runs dry, wait for a full charge.
+
+For feedback, please mention the level, your score and which controls
+you used. If something goes wrong, a screenshot is helpful.
+
+Credits
+Game by Christopher McFee. Original 2015 sprites by Daniel Mallon.
+Satanbug theme (when included): "U.N. Owen Was Her?" from Bullet Hell,
+composed by ZUN, arranged and performed by RichaadEB. The music is
+separate from the game license.
+Made with Godot Engine. See the Licenses folder for notices.

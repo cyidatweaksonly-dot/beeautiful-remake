@@ -4,6 +4,7 @@ extends SceneTree
 var game: BeeRun
 var errors := 0
 var enemy_shots := 0
+var expect_music := not OS.get_cmdline_user_args().has("--no-music")
 
 
 func _initialize() -> void:
@@ -129,7 +130,7 @@ func _check_campaign() -> void:
 	_check(game.phase == BeeRun.Phase.BOSS and game.bosses.size() == 1
 			and game.bosses[0].kind == Bug.Kind.BOSS, "first Satanbug")
 	_check(game.shots.get_child_count() >= 27, "boss fires several rows")
-	_check(music.playing, "first boss starts the theme")
+	_check(music.playing == expect_music, "first boss music matches the build")
 	if music.playing:
 		var playback := music.get_stream_playback()
 		game.set_paused(true)
@@ -179,7 +180,7 @@ func _check_campaign() -> void:
 	await _check_intro(BeeRun.Level.RIFT)
 	await _frames(150)
 	_check(game.phase == BeeRun.Phase.BOSS and game.bosses.size() == 2, "immediate twin reprise")
-	_check(music.playing, "twins start the theme again")
+	_check(music.playing == expect_music, "twin boss music matches the build")
 	var twin_track := music.get_stream_playback() if music.playing else null
 	for boss in game.bosses:
 		_check(boss.kind == Bug.Kind.TWIN and is_equal_approx(boss.boss_scale, 1.75), "giant twins")
@@ -188,7 +189,10 @@ func _check_campaign() -> void:
 	game._damage(game.bosses[0], 999)
 	await _frames(2)
 	_check(game.state == BeeRun.State.PLAYING, "last boss must be defeated")
-	_check(music.playing and music.get_stream_playback() == twin_track, "one theme across both twins")
+	if expect_music:
+		_check(music.playing and music.get_stream_playback() == twin_track, "one theme across both twins")
+	else:
+		_check(not music.has_stream_playback(), "last twin stays silent without the theme")
 	var last := game.bosses[0]
 	last.volleys = 3
 	last.burst_row = 0
@@ -210,7 +214,11 @@ func _run() -> void:
 	game.rng.seed = 2015
 	var player := game.player
 	var music := game.boss_music
-	_check(music.stream is AudioStreamOggVorbis and music.stream.loop, "bundled looping boss theme")
+	if expect_music:
+		_check(music.stream is AudioStreamOggVorbis and music.stream.loop, "bundled looping boss theme")
+	else:
+		_check(music.stream == null and not ResourceLoader.exists(BeeRun.BOSS_THEME),
+				"the no-music build must exclude the recording")
 	await _frames(4)
 	_check(game.state == BeeRun.State.TITLE and game.elapsed == 0, "title starts safely")
 	_check(not music.has_stream_playback(), "no boss music on the title screen")
