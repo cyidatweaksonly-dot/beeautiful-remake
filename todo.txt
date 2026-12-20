@@ -1,4 +1,6 @@
-more music. executable. change loicense
+# Things to do
 
-joystick testing
+* music for other stages (not just satanbug)
+* executable for distribution to testers (pre-release)
+* test actual joystick/fightstick hardware
 
