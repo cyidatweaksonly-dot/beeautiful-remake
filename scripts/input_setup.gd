@@ -7,6 +7,7 @@ extends Node
 ##   A (bottom face button) — sting
 ##   B (right face button) — shield
 ##   Start — pause
+##   Back / Select — toggle fullscreen
 
 const DEADZONE := 0.25
 
@@ -46,13 +47,21 @@ const BINDINGS := {
 		"axes": [],
 		"buttons": [JOY_BUTTON_START],
 	},
+	"ui_toggle_fullscreen": {
+		"keys": [KEY_F11],
+		"axes": [],
+		"buttons": [JOY_BUTTON_BACK],
+	},
 }
 
+
 func _ready() -> void:
+	if Engine.is_embedded_in_editor():
+		get_window().fullscreen_shortcut_enabled = false
 	for action: String in BINDINGS:
-		if InputMap.has_action(action):
-			InputMap.erase_action(action)
-		InputMap.add_action(action, DEADZONE)
+		# Extend Godot's fullscreen action so its native Alt+Enter binding stays intact.
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, DEADZONE)
 
 		var b: Dictionary = BINDINGS[action]
 		for k in b["keys"]:
@@ -68,3 +77,17 @@ func _ready() -> void:
 			var ev := InputEventJoypadButton.new()
 			ev.button_index = btn
 			InputMap.action_add_event(action, ev)
+
+	var keypad := InputEventKey.new()
+	keypad.keycode = KEY_KP_ENTER
+	keypad.alt_pressed = true
+	InputMap.action_add_event("ui_toggle_fullscreen", keypad)
+
+
+func toggle_fullscreen() -> void:
+	# Route menu clicks through the same shortcut so all controls restore the same window.
+	for down in [true, false]:
+		var event := InputEventAction.new()
+		event.action = "ui_toggle_fullscreen"
+		event.pressed = down
+		Input.parse_input_event(event)

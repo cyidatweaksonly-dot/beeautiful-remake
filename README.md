@@ -38,6 +38,11 @@ The same buttons start a new run after victory or game over.
 | Fire up-screen | Hold Space | Hold A / Cross |
 | Shield | Hold Shift | Hold B / Circle |
 | Pause / resume | Esc | Start |
+| Toggle fullscreen | F11 or Alt+Enter | Back / Select |
+
+You can also click **Fullscreen** on the title, pause or results screen.
+Use the game’s own window for fullscreen. If Godot embeds the game in the
+editor, launch it separately with `godot --path .`.
 
 **Watch the blue beetles.** They block enemy shots. Destroy a large one and
 it breaks into two to five smaller ones. Yellow bees aim fans of eleven shots
@@ -63,9 +68,11 @@ the HUD fills as the wave progresses. A boss stays until you take it down.
 |---|---|
 | 01 · Clover Meadow | Split the big beetles among the flowers to build up your weapon. |
 | 02 · Lily Pond | Beetles cross from alternating banks. Let them intercept the yellow bees’ shots. |
-| 03 · Amber Hive | Follow the gap in the rows of bugs, then face **Satanbug**. |
-| 04 · Moonlit Grove | Dodge weaving beetles. **Queen Luna** fires rings from both wings and adds aimed shots at half health. |
-| 05 · Cinder Rift | **Satanbug reprise**: two giant Satanbugs. The surviving twin adds Luna’s ring to his mouth attack. |
+| 03 · Amber Hive | Follow the gap in the rows of bugs. **Satanbug** arrives at 3:16 on the game clock. |
+| 04 · Moonlit Grove | Dodge weaving beetles for 64 seconds after defeating Satanbug. **Queen Luna** fires rings from both wings and adds aimed shots at half health. |
+| 05 · Cinder Rift | Defeat Luna and the three-second intro leads straight to the **Satanbug reprise**. The surviving twin adds Luna’s ring to his mouth attack. |
+
+**Defeat both giant Satanbugs to win.** There’s no time limit on any boss fight.
 
 ![The five levels in play, from Clover Meadow to the giant Satanbug twins in Cinder Rift](docs/campaign.png)
 

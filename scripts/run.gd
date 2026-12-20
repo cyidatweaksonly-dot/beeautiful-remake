@@ -167,9 +167,9 @@ func _finish(result: State) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var confirm := Input.is_action_just_pressed("fire") or Input.is_action_just_pressed("ui_accept")
 	if state in [State.TITLE, State.LOST, State.WON]:
-		if confirm:
+		# Require plain Enter so Alt+Enter can toggle fullscreen without starting a run.
+		if Input.is_action_just_pressed("fire") or Input.is_action_just_pressed("ui_accept", true):
 			start()
 		return
 	if Input.is_action_just_pressed("pause"):

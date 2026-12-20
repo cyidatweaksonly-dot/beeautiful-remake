@@ -28,6 +28,31 @@ func _button(button: JoyButton, down: bool) -> void:
 	Input.parse_input_event(event)
 
 
+func _check_fullscreen_shortcuts() -> void:
+	# Headless runs can verify the inputs and menu state, but have no desktop to resize.
+	_check(root.fullscreen_shortcut_enabled, "fullscreen shortcut enabled")
+	for key in [KEY_ENTER, KEY_KP_ENTER, KEY_F11]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = true
+		if key != KEY_F11:
+			_check(not event.is_action_pressed("ui_toggle_fullscreen"), "plain Enter stays separate")
+			event.alt_pressed = true
+		Input.parse_input_event(event)
+		await _frames(2)
+		_check(Input.is_action_pressed("ui_toggle_fullscreen"), "keyboard fullscreen shortcut")
+		event.pressed = false
+		Input.parse_input_event(event)
+		await _frames(2)
+	_button(JOY_BUTTON_BACK, true)
+	await _frames(2)
+	_check(Input.is_action_pressed("ui_toggle_fullscreen"), "gamepad fullscreen shortcut")
+	_button(JOY_BUTTON_BACK, false)
+	await _frames(2)
+	_check(game.state == BeeRun.State.TITLE, "toggling fullscreen does not start a run")
+
+
 func _count_shot(shot: Sting) -> void:
 	if shot.hostile:
 		enemy_shots += 1
@@ -189,6 +214,7 @@ func _run() -> void:
 	await _frames(4)
 	_check(game.state == BeeRun.State.TITLE and game.elapsed == 0, "title starts safely")
 	_check(not music.has_stream_playback(), "no boss music on the title screen")
+	await _check_fullscreen_shortcuts()
 	_button(JOY_BUTTON_A, true)
 	await _frames(12)
 	_check(game.phase == BeeRun.Phase.INTRO and game.shots.get_child_count() == 0,

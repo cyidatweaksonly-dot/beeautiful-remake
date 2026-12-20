@@ -7,6 +7,7 @@ const CREAM := Color("fff6d9")
 const MINT := Color("63eff1")
 const RED := Color("ff5268")
 const BUTTON := Rect2(463, 482, 354, 64)
+const FULLSCREEN_BUTTON := Rect2(505, 567, 270, 40)
 
 @onready var game: BeeRun = $"../Run"
 @onready var camera: Camera3D = $"../Camera3D"
@@ -45,10 +46,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		_pad = false
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if BUTTON.has_point(to_local(event.position)):
+		if game.state == BeeRun.State.PLAYING:
+			return
+		var point := to_local(event.position)
+		if get_window().fullscreen_shortcut_enabled and FULLSCREEN_BUTTON.has_point(point):
+			InputSetup.toggle_fullscreen()
+		elif BUTTON.has_point(point):
 			if game.state == BeeRun.State.PAUSED:
 				game.set_paused(false)
-			elif game.state != BeeRun.State.PLAYING:
+			else:
 				game.start()
 
 
@@ -112,6 +118,13 @@ func _prompt(value: String) -> void:
 	_panel(BUTTON.grow(6), INK, 26)
 	_panel(BUTTON, HONEY, 23)
 	_text(value, 640, 523, 23, INK)
+	if get_window().fullscreen_shortcut_enabled:
+		var fullscreen := get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+		var hover := FULLSCREEN_BUTTON.has_point(get_local_mouse_position())
+		_panel(FULLSCREEN_BUTTON.grow(2), HONEY if hover else MINT, 16)
+		_panel(FULLSCREEN_BUTTON, Color("29435b") if hover else INK, 15)
+		_text("EXIT FULLSCREEN" if fullscreen else "FULLSCREEN", 607, 593, 16, CREAM)
+		_text("BACK" if _pad else "F11", 726, 593, 16, HONEY)
 	var hints := "WASD / ARROWS   Move      SPACE   Fire      SHIFT   Shield      ESC   Pause"
 	if _pad:
 		hints = "STICK / D-PAD   Move      A   Fire      B   Shield      START   Pause"
