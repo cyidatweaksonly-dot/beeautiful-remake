@@ -12,6 +12,7 @@ const FINAL_BOSSES := 130.0
 const VICTORY_TIME := 140.0
 const WARNING_TIME := 10.0
 const BURST_ROWS := 6
+const ENEMY_SHOT_SPEED_SCALE := 0.85
 const BOSS_THEME := "res://audio/satanbug.ogg"
 
 @onready var player: PlayerBee = $"../Player"
@@ -239,7 +240,7 @@ func _fan(origin: Vector3, aim: float, count: int, spacing: float, speed: float,
 		var shot: Sting = PlayerBee.STING_SCENE.instantiate()
 		shot.position = origin
 		shot.hostile = true
-		shot.velocity = Vector3(sin(angle), 0, cos(angle)) * speed
+		shot.velocity = Vector3(sin(angle), 0, cos(angle)) * (speed * ENEMY_SHOT_SPEED_SCALE)
 		shots.add_child(shot)
 
 
