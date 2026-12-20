@@ -53,6 +53,22 @@ at you. Give them room and slip between the shots as the fan opens up.
   Sidestep when a burst starts and line up the center of your volley for
   extra damage. Watch for diving red bees between the twins.
 
+## Campaign
+
+Five lives have to last the whole flight. Each new level refills your shield.
+You keep your score, kill streak and stings between levels. The line beneath
+the HUD fills as the wave progresses. A boss stays until you take it down.
+
+| Level | What to watch for |
+|---|---|
+| 01 · Clover Meadow | Split the big beetles among the flowers to build up your weapon. |
+| 02 · Lily Pond | Beetles cross from alternating banks. Let them intercept the yellow bees’ shots. |
+| 03 · Amber Hive | Follow the gap in the rows of bugs, then face **Satanbug**. |
+| 04 · Moonlit Grove | Dodge weaving beetles. **Queen Luna** fires rings from both wings and adds aimed shots at half health. |
+| 05 · Cinder Rift | **Satanbug reprise**: two giant Satanbugs. The surviving twin adds Luna’s ring to his mouth attack. |
+
+![The five levels in play, from Clover Meadow to the giant Satanbug twins in Cinder Rift](docs/campaign.png)
+
 ## Tech
 
 **Godot 4.8**, orthographic-3D view ("faux 3D": real geometry, no perspective
@@ -71,7 +87,7 @@ After importing, run the [gameplay checks](tests/gameplay.gd) with
 
 ## 3D models
 
-![Player bee, yellow and red bees, small and large beetles, and Satanbug in the Godot preview](docs/models.png)
+![Player bee, yellow and red bees, small and large beetles, Satanbug and Queen Luna in the Godot preview](docs/models.png)
 
 **F6 runs the active scene tab.** Stop any running scene with **F8**, then
 double-click [model_preview.tscn](model_preview.tscn) in Godot's **FileSystem**
@@ -87,7 +103,7 @@ to browse and press Esc to see the lineup again. Sizes are adjusted for display.
 Each [GLB](models/) faces +Z and includes vertex colors and a looping `Idle`
 clip. The files can be edited directly in a 3D editor. To rebuild them from
 the [Python source](tools/models/), run `python3 tools/models/build.py` from
-the project root. This overwrites all six GLBs, including any manual edits.
+the project root. This overwrites all seven GLBs, including any manual edits.
 
 ### Finale preview
 
@@ -97,9 +113,10 @@ place for this [size comparison](docs/finale.png). Use **F5** for the live fight
 
 ## Satanbug soundtrack
 
-Both fights use the included [Satanbug theme](audio/satanbug.ogg).
+Both Satanbug fights use the included [Satanbug theme](audio/satanbug.ogg).
 The song starts as Satanbug flies in, pauses with the game and loops
-until the last boss falls or the run ends.
+until the last Satanbug falls or the run ends. Queen Luna has her own
+synthesized entrance and wing sounds.
 
 ## Credits
 

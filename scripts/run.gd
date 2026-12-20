@@ -1,15 +1,26 @@
 class_name BeeRun
 extends Node
-## The clock measures active play. Both encounter deadlines run from takeoff.
+## Each level gets its own wave clock. Bosses advance the run on defeat.
 
 enum State { TITLE, PLAYING, PAUSED, LOST, WON }
-enum Stage { MEADOW, GUARD, SWARM, TWINS }
+enum Phase { INTRO, WAVE, BOSS }
+enum Level { MEADOW, POND, HIVE, GROVE, RIFT }
+
+const LEVELS := [
+	{ "name": "CLOVER MEADOW", "duration": 30.0, "boss": "", "color": Color("91f7ac"),
+	  "hint": "Split the big beetles to build your sting." },
+	{ "name": "LILY POND", "duration": 32.0, "boss": "", "color": Color("74eaff"),
+	  "hint": "Use the crossing beetles as cover." },
+	{ "name": "AMBER HIVE", "duration": 36.0, "boss": "SATANBUG", "color": Color("ffce42"),
+	  "hint": "Find the gap in each row. Watch for red divers." },
+	{ "name": "MOONLIT GROVE", "duration": 32.0, "boss": "QUEEN LUNA", "color": Color("dbacff"),
+	  "hint": "Watch the weaving beetles and Luna’s rings." },
+	{ "name": "CINDER RIFT", "duration": 0.0, "boss": "SATANBUG REPRISE", "color": Color("ff9370"),
+	  "hint": "Satanbug returns. This time there are two." },
+]
 
 const LIVES := 5
-const FIRST_BOSS := 50.0
-const NEXT_WAVE := 60.0
-const FINAL_BOSSES := 130.0
-const VICTORY_TIME := 140.0
+const INTRO_TIME := 2.0
 const WARNING_TIME := 10.0
 const BURST_ROWS := 6
 const ENEMY_SHOT_SPEED_SCALE := 0.85
@@ -19,11 +30,17 @@ const BOSS_THEME := "res://audio/satanbug.ogg"
 @onready var swarm: Node3D = $"../Swarm"
 @onready var shots: Node3D = $"../Shots"
 @onready var hud = $"../HUD"
+@onready var landscape = $"../Landscape"
 @onready var sounds = $"../Sounds"
 @onready var boss_music: AudioStreamPlayer = $"../BossMusic"
 
 var state := State.TITLE
-var stage := Stage.MEADOW
+var phase := Phase.INTRO
+var phase_time := 0.0
+var level_index := 0
+var level: Dictionary:
+	get:
+		return LEVELS[level_index]
 var score := 0
 var lives := LIVES
 var streak := 0
@@ -32,6 +49,7 @@ var bosses: Array[Bug] = []
 var rng := RandomNumberGenerator.new()
 var _next_spawn := 0.0
 var _waves_without_gunner := 0
+var _formation := 0
 var _warned := false
 
 
@@ -69,25 +87,76 @@ func _clear_field() -> void:
 
 
 func start() -> void:
-	_clear_field()
-	hud.clear()
 	set_paused(false)
-	stage = Stage.MEADOW
 	lives = LIVES
 	score = 0
 	streak = 0
 	elapsed = 0
+	player.level = 1
+	_open_level(Level.MEADOW)
+
+
+func _open_level(index: int) -> void:
+	_clear_field()
+	hud.clear()
+	level_index = index
+	phase = Phase.INTRO
+	phase_time = 0
 	_warned = false
-	_next_spawn = 1.05
+	_formation = 0
 	_waves_without_gunner = 0
-	player.respawn(0)
+	player.prepare_level(0.0 if index == Level.MEADOW else player.grace)
+	player.set_physics_process(false)
+	landscape.show_level(index)
+	match index:
+		Level.MEADOW: sounds.play(&"launch")
+		Level.RIFT: sounds.play(&"warning")
+		_: sounds.play(&"clear")
+
+
+func _launch() -> void:
 	player.set_physics_process(true)
+	if level.duration == 0:
+		_start_boss()
+		return
+	phase = Phase.WAVE
+	phase_time = 0
+	if level_index != Level.MEADOW:
+		_spawn_wave()
+		return
 	# Put a splitting beetle in the first volley, with room to follow the pieces.
+	_next_spawn = 1.05
 	spawn(Bug.Kind.LARGE, 0, -4.6, Vector3.BACK * 2.35)
 	spawn(Bug.Kind.YELLOW, -6.7, -6.1, Vector3.BACK * 2.8)
 	spawn(Bug.Kind.YELLOW, 8.1, -8.8, Vector3.BACK * 2.5)
 	spawn(Bug.Kind.SMALL, 5.4, -3.6, Vector3(-0.6, 0, 3.0))
-	sounds.play(&"launch")
+
+
+func _start_boss() -> void:
+	_clear_field()
+	hud.clear()
+	phase = Phase.BOSS
+	phase_time = 0
+	match level_index:
+		Level.HIVE:
+			spawn(Bug.Kind.BOSS, 0, -11)
+			_next_spawn = 2.8
+		Level.GROVE:
+			spawn(Bug.Kind.LUNA, 0, -11)
+			_next_spawn = INF
+			sounds.play(&"luna")
+		Level.RIFT:
+			spawn(Bug.Kind.TWIN, -6.35, -13)
+			spawn(Bug.Kind.TWIN, 6.35, -13)
+			_next_spawn = 4.1
+
+
+func _complete_level() -> void:
+	if level_index + 1 == LEVELS.size():
+		_clear_field()
+		_finish(State.WON)
+	else:
+		_open_level(level_index + 1)
 
 
 func _finish(result: State) -> void:
@@ -109,10 +178,22 @@ func _physics_process(delta: float) -> void:
 	if state == State.PAUSED:
 		return
 
-	elapsed += delta
-	_advance_stage()
-	if state != State.PLAYING:
+	phase_time += delta
+	if phase == Phase.INTRO:
+		if phase_time >= INTRO_TIME:
+			_launch()
 		return
+	elapsed += delta
+	if phase == Phase.WAVE:
+		if phase_time >= level.duration:
+			if level.boss.is_empty():
+				_complete_level()
+			else:
+				_start_boss()
+			return
+		if time_to_boss() <= WARNING_TIME and not _warned:
+			_warned = true
+			sounds.play(&"warning")
 	_next_spawn -= delta
 	if _next_spawn <= 0:
 		_spawn_wave()
@@ -127,58 +208,63 @@ func _physics_process(delta: float) -> void:
 
 
 func time_to_boss() -> float:
-	match stage:
-		Stage.MEADOW: return FIRST_BOSS - elapsed
-		Stage.SWARM: return FINAL_BOSSES - elapsed
-		_: return INF
-
-
-func _advance_stage() -> void:
-	if time_to_boss() <= WARNING_TIME and not _warned:
-		_warned = true
-		sounds.play(&"warning")
-	if stage == Stage.MEADOW and elapsed >= FIRST_BOSS:
-		_clear_field()
-		stage = Stage.GUARD
-		spawn(Bug.Kind.BOSS, 0, -11)
-		_next_spawn = 2.8
-	elif stage == Stage.GUARD and bosses.is_empty() and elapsed >= NEXT_WAVE:
-		_clear_field()
-		stage = Stage.SWARM
-		_warned = false
-		_waves_without_gunner = 0
-		_next_spawn = 0
-		hud.announce("WAVE 02")
-	elif stage == Stage.SWARM and elapsed >= FINAL_BOSSES:
-		_clear_field()
-		stage = Stage.TWINS
-		spawn(Bug.Kind.TWIN, -6.35, -13)
-		spawn(Bug.Kind.TWIN, 6.35, -13)
-		_next_spawn = 4.1
-	elif stage == Stage.TWINS and bosses.is_empty() and elapsed >= VICTORY_TIME:
-		_finish(State.WON)
+	if phase == Phase.WAVE and not level.boss.is_empty():
+		return level.duration - phase_time
+	return INF
 
 
 func spawn(kind: Bug.Kind, x: float, z: float, velocity := Vector3.ZERO) -> Bug:
 	var bug := Bug.new(kind, Vector3(x, 0, z), velocity)
 	swarm.add_child(bug)
 	if bug.is_boss():
-		if bosses.is_empty() and boss_music.stream:
+		if kind != Bug.Kind.LUNA and bosses.is_empty() and boss_music.stream:
 			boss_music.play()
 		bosses.append(bug)
 	return bug
 
 
 func _spawn_wave() -> void:
-	if stage == Stage.GUARD or stage == Stage.TWINS:
-		if not bosses.is_empty():
-			var flank := clampf(player.position.x + rng.randf_range(-6, 6), -11, 11)
-			var red := spawn(Bug.Kind.RED, flank, -9, Vector3.BACK * 5.8)
-			red.escort = stage == Stage.TWINS
-		_next_spawn = 2.6 if stage == Stage.GUARD else 3.25
+	if phase == Phase.BOSS:
+		var flank := clampf(player.position.x + rng.randf_range(-6, 6), -11, 11)
+		var red := spawn(Bug.Kind.RED, flank, -9, Vector3.BACK * 5.8)
+		red.escort = level_index == Level.RIFT
+		_next_spawn = 3.25 if red.escort else 2.6
 		return
 
-	var dense := stage == Stage.SWARM
+	match level_index:
+		Level.POND: _crossing()
+		Level.HIVE: _hive_row()
+		_: _swarm(level_index == Level.GROVE)
+	_formation += 1
+
+
+func _crossing() -> void:
+	# A moving screen of beetles between the player and the opposite bank.
+	var side := 1 if _formation % 2 == 0 else -1
+	var current := Vector3(-side * 3.45, 0, 3.05)
+	for i in 3:
+		var kind := Bug.Kind.LARGE if i == 1 else Bug.Kind.SMALL
+		spawn(kind, side * (6.3 + i * 1.65), -8.6 - i * 0.65, current)
+	spawn(Bug.Kind.YELLOW, -side * rng.randf_range(3.0, 8.5), -9, Vector3.BACK * 2.65)
+	_next_spawn = 1.55
+
+
+func _hive_row() -> void:
+	# The missing column travels across the comb and back.
+	var gap := absi(_formation % 8 - 4)
+	for lane in 5:
+		if lane == gap:
+			continue
+		var x := (lane - 2) * 4.4
+		match (lane - gap + 5) % 5:
+			1: spawn(Bug.Kind.LARGE, x, -8.7, Vector3.BACK * 3.5)
+			2: spawn(Bug.Kind.YELLOW, x, -9, Vector3.BACK * 2.85)
+			3: spawn(Bug.Kind.RED, x, -10.1, Vector3.BACK * 5.5)
+			4: spawn(Bug.Kind.SMALL, x, -8.7, Vector3.BACK * 3.5)
+	_next_spawn = 1.24
+
+
+func _swarm(dense: bool) -> void:
 	var x := rng.randf_range(-10.8, 10.8)
 	var roll := rng.randf()
 	var kind := Bug.Kind.YELLOW if roll < 0.39 else Bug.Kind.SMALL
@@ -191,7 +277,9 @@ func _spawn_wave() -> void:
 		spawn(Bug.Kind.YELLOW, -signf(x) * 7.0, -9, Vector3.BACK * 2.8)
 		_waves_without_gunner = 0
 	if rng.randf() < (0.55 if dense else 0.32):
-		spawn(Bug.Kind.SMALL, x - signf(x) * 3.2, -8.9, Vector3.BACK * (speed + 0.75))
+		var wingman := spawn(Bug.Kind.SMALL, x - signf(x) * 3.2, -8.9, Vector3.BACK * (speed + 0.75))
+		if dense:
+			wingman.weave = signf(x)
 	_next_spawn = rng.randf_range(0.43, 0.68) if dense else rng.randf_range(0.65, 0.92)
 
 
@@ -200,7 +288,10 @@ func _volley(bug: Bug) -> void:
 		var muzzle := bug.position + Vector3(0, 0.42, 0.68)
 		var target := player.position - muzzle
 		_fan(muzzle, atan2(target.x, target.z), 11, 0.20, 6.3)
-		bug.cooldown = 0.92 if stage == Stage.SWARM else 1.12
+		bug.cooldown = 0.92 if level_index == Level.GROVE else 1.12
+		return
+	if bug.kind == Bug.Kind.LUNA:
+		_luna_volley(bug)
 		return
 
 	# Sweep from the mouth, then fire a burst from each claw. Mirroring the
@@ -215,6 +306,8 @@ func _volley(bug: Bug) -> void:
 		# Commit to the player's position at the start so a sidestep works.
 		var offset := player.position - origin
 		bug.burst_aim = atan2(offset.x, maxf(offset.z, 0.1))
+		if bug.kind == Bug.Kind.TWIN and bosses.size() == 1 and pattern == 0:
+			_ring(origin, bug.volleys * 0.12)
 		sounds.play(&"pulse")
 	var progress := float(bug.burst_row) / (BURST_ROWS - 1)
 	if pattern == 0:
@@ -230,18 +323,41 @@ func _volley(bug: Bug) -> void:
 		bug.cooldown = 0.43 if bug.kind == Bug.Kind.TWIN else 0.32
 
 
+func _luna_volley(bug: Bug) -> void:
+	# Two counter-rotating rings, one from each wing. At half health,
+	# Luna adds an aimed burst on every other beat.
+	for side in [-1, 1]:
+		var eye := bug.position + Vector3(side * 2.42, 0.42, -0.5)
+		_ring(eye, side * bug.volleys * 0.16)
+	if bug.hp * 2 <= Bug.HEALTH[bug.kind] and bug.volleys % 2 == 0:
+		var muzzle := bug.position + Vector3(0, 0.42, 1.35)
+		var aim := player.position - muzzle
+		_fan(muzzle, atan2(aim.x, aim.z), 7, 0.28, 5.6)
+	bug.volleys += 1
+	bug.cooldown = 0.68
+	sounds.play(&"wing")
+
+
+func _ring(origin: Vector3, rotation: float) -> void:
+	for i in 16:
+		_shoot(origin, rotation + TAU * i / 16, 5.2)
+
+
 func _fan(origin: Vector3, aim: float, count: int, spacing: float, speed: float, sweep := 0.0) -> void:
 	# Shift which spoke is aimed at the player near the screen edges, keeping
 	# the whole fan travelling down-screen without stacking shots at one angle.
 	aim = clampf(aim, -1.2, 1.2)
 	var aimed_spoke := roundi((count - 1) * (0.5 + aim / 2.4))
 	for i in count:
-		var angle := aim + (i - aimed_spoke) * spacing + sweep
-		var shot: Sting = PlayerBee.STING_SCENE.instantiate()
-		shot.position = origin
-		shot.hostile = true
-		shot.velocity = Vector3(sin(angle), 0, cos(angle)) * (speed * ENEMY_SHOT_SPEED_SCALE)
-		shots.add_child(shot)
+		_shoot(origin, aim + (i - aimed_spoke) * spacing + sweep, speed)
+
+
+func _shoot(origin: Vector3, angle: float, speed: float) -> void:
+	var shot: Sting = PlayerBee.STING_SCENE.instantiate()
+	shot.position = origin
+	shot.hostile = true
+	shot.velocity = Vector3(sin(angle), 0, cos(angle)) * (speed * ENEMY_SHOT_SPEED_SCALE)
+	shots.add_child(shot)
 
 
 func _resolve_hits(bugs: Array) -> void:
@@ -301,15 +417,16 @@ func _damage(bug: Bug, amount: int) -> void:
 			var spread := Vector3(sin(angle), 0, cos(angle))
 			spawn(Bug.Kind.SMALL, bug.position.x + spread.x * 0.5, bug.position.z,
 					spread * rng.randf_range(3.2, 4.6))
-	if bug.is_boss():
-		bosses.erase(bug)
-		if bosses.is_empty():
-			_clear_field()
-			hud.announce("SKIES CLEAR")
 	if player.level < PlayerBee.MAX_LEVEL and streak >= player.level * PlayerBee.KILLS_PER_LEVEL:
 		player.level += 1
 		hud.announce("STING UP   ×%d" % player.level)
 		sounds.play(&"upgrade")
+	if bug.is_boss():
+		bosses.erase(bug)
+		if bosses.is_empty():
+			_complete_level()
+		else:
+			hud.announce("LAST SATANBUG")
 
 
 func _hit_player() -> void:

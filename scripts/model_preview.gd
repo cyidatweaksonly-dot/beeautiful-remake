@@ -31,6 +31,9 @@ func _fit_camera() -> void:
 
 
 func _body_size(model: Node3D) -> float:
+	if model.name == "Queen Luna":
+		# Her four moving wings extend far past the body mesh.
+		return 8.7
 	var body: MeshInstance3D = model.get_node("Body")
 	return body.get_aabb().size.length()
 
@@ -48,8 +51,9 @@ func _select(index: int) -> void:
 			model.scale = Vector3.ONE * 9.8 / diagonal
 		var size := diagonal * model.scale.x
 		var center := camera.to_local(model.global_position)
+		var drop := size * (0.26 if model.name == "Queen Luna" else 0.4)
 		shadows[i].visible = model.visible
-		shadows[i].position = Vector3(center.x, center.y - size * 0.4, -23)
+		shadows[i].position = Vector3(center.x, center.y - drop, -23)
 		shadows[i].scale = Vector3.ONE * size * 0.7
 	_fit_camera()
 	if index == -1:

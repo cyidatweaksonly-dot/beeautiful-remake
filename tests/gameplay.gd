@@ -33,26 +33,143 @@ func _count_shot(shot: Sting) -> void:
 		enemy_shots += 1
 
 
-func _check_barrage(stage: BeeRun.Stage, previous_count: int) -> void:
-	# Reproduce the 20-second samples from ad984fd: same seed, no return
-	# fire, stationary target protected from damage so the run can't end.
+func _check_barrage(index: BeeRun.Level, boss: bool, minimum: int) -> void:
+	# Sample 20 seconds with a stationary target, no return fire and no deaths.
 	game.rng.seed = 2015
 	game.start()
+	if index != BeeRun.Level.MEADOW:
+		game._open_level(index)
+	game._launch()
+	if boss and game.phase != BeeRun.Phase.BOSS:
+		game._start_boss()
 	game.player.grace = 21
-	match stage:
-		BeeRun.Stage.GUARD:
-			game.elapsed = BeeRun.FIRST_BOSS
-		BeeRun.Stage.SWARM:
-			game.stage = BeeRun.Stage.GUARD
-			game.elapsed = BeeRun.NEXT_WAVE
-		BeeRun.Stage.TWINS:
-			game.stage = BeeRun.Stage.SWARM
-			game.elapsed = BeeRun.FINAL_BOSSES
 	enemy_shots = 0
 	await _frames(1200)
-	var label: String = BeeRun.Stage.keys()[stage]
-	print("%s: %d enemy shots in 20s (was %d)" % [label, enemy_shots, previous_count])
-	_check(game.stage == stage and enemy_shots >= previous_count * 10, label + ": tenfold enemy fire")
+	var label: String = game.level.boss if boss else game.level.name
+	print("%s: %d enemy shots in 20s" % [label, enemy_shots])
+	_check(game.level_index == index and enemy_shots >= minimum, label + ": sustained enemy fire")
+	for shot: Sting in game.shots.get_children():
+		_check(shot.velocity.length() <= 6.3 * 0.85 + 0.001, label + ": reduced bullet speed")
+
+
+func _check_intro(index: BeeRun.Level) -> void:
+	_check(game.level_index == index and game.phase == BeeRun.Phase.INTRO, "next level intro")
+	_check(game.landscape.current_level == index, "scenery follows level")
+	_check(game.shots.get_child_count() == 0 and game.swarm.get_child_count() == 0, "clear the field")
+	_check(not game.player.recovering and game.player.charge == PlayerBee.MAX_CHARGE, "fresh shield")
+	var clock := game.elapsed
+	await _frames(int(BeeRun.INTRO_TIME * 60) + 2)
+	_check(game.phase != BeeRun.Phase.INTRO and game.phase_time < 0.1, "new clock after intro")
+	_check(game.elapsed - clock < 0.1, "intro excluded from run time")
+
+
+func _check_campaign() -> void:
+	var music := game.boss_music
+	var player := game.player
+	await _check_intro(BeeRun.Level.MEADOW)
+	game.score = 4500
+	game.lives = 3
+	game.streak = 21
+	player.level = 2
+	player.charge = 0
+	player.recovering = true
+	player.grace = 2.25
+	game.phase_time = game.level.duration
+	await _frames(2)
+	await _check_intro(BeeRun.Level.POND)
+	_check(game.lives == 3 and game.score == 4500 and player.level == 2 and game.streak == 21,
+			"level transitions preserve score, lives, streak and upgrades")
+	_check(player.grace > 2.1, "level transitions preserve remaining respawn protection")
+	_check(game.time_to_boss() == INF, "no boss warning in the pond")
+	var first: Bug = game.swarm.get_child(0)
+	_check(first.is_beetle() and first.velocity.x < 0, "beetles cross the pond")
+	await _frames(96)
+	var next: Bug = game.swarm.get_child(4)
+	_check(next.is_beetle() and next.velocity.x > 0, "alternate banks")
+	game.phase_time = game.level.duration
+	await _frames(2)
+	await _check_intro(BeeRun.Level.HIVE)
+	_check(game.swarm.get_child_count() == 4, "one open lane in the hive")
+	await _frames(77)
+	_check(game.swarm.get_child(7).position.x > 8, "next row fills the previous gap")
+	game.phase_time = game.level.duration - BeeRun.WARNING_TIME
+	await _frames(2)
+	_check(game._warned and game.bosses.is_empty(), "ten-second warning")
+	_check(not music.has_stream_playback(), "warning precedes the music")
+	game.phase_time = game.level.duration
+	await _frames(90)
+	_check(game.phase == BeeRun.Phase.BOSS and game.bosses.size() == 1
+			and game.bosses[0].kind == Bug.Kind.BOSS, "first Satanbug")
+	_check(game.shots.get_child_count() >= 27, "boss fires several rows")
+	_check(music.playing, "first boss starts the theme")
+	if music.playing:
+		var playback := music.get_stream_playback()
+		game.set_paused(true)
+		await _frames(2)
+		_check(music.stream_paused, "pause also freezes the soundtrack")
+		game.set_paused(false)
+		await _frames(2)
+		_check(music.playing and music.get_stream_playback() == playback, "resume the same track")
+	game.elapsed = 300
+	game.phase_time = 200
+	await _frames(2)
+	_check(game.level_index == BeeRun.Level.HIVE, "a long fight waits for the kill")
+	game._damage(game.bosses[0], 999)
+	await _frames(2)
+	_check(not music.has_stream_playback(), "defeating Satanbug stops music immediately")
+	await _check_intro(BeeRun.Level.GROVE)
+	_check(not game._warned and game.time_to_boss() > 31.9, "full grove wave after a long fight")
+	var weaving := false
+	await _frames(185)
+	for bug: Bug in game.swarm.get_children():
+		if bug.kind == Bug.Kind.SMALL and bug.weave != 0 and absf(bug.velocity.x) > 0.1:
+			weaving = true
+	_check(weaving, "weaving escorts in the grove")
+	game.phase_time = game.level.duration - BeeRun.WARNING_TIME
+	await _frames(2)
+	_check(game._warned and game.bosses.is_empty(), "Luna warning")
+	game.phase_time = game.level.duration
+	await _frames(84)
+	_check(game.bosses.size() == 1 and game.bosses[0].kind == Bug.Kind.LUNA, "Luna follows Satanbug")
+	_check(not music.has_stream_playback(), "save Satanbug's theme for the reprise")
+	var luna := game.bosses[0]
+	_check(luna.art.get_node("AnimationPlayer").is_playing(), "Luna's wings are animated")
+	_check(luna.touches(luna.position, 0) and luna.touches(luna.position + Vector3(2.4, 0, -1), 0)
+			and not luna.touches(luna.position + Vector3(4, 0, 1), 0), "Luna body and wing hit areas")
+	_check(game.shots.get_child_count() == 32, "one 16-shot ring per wing")
+	_check(is_equal_approx(game.shots.get_child(0).velocity.length(), 5.2 * 0.85), "ring speed")
+	var start_x := luna.position.x
+	await _frames(42)
+	_check(luna.position.x > start_x + 1.0 and luna.volleys == 2, "Luna moves across the sky")
+	game._damage(luna, 300)
+	var before := game.shots.get_child_count()
+	await _frames(40)
+	_check(game.shots.get_child_count() == before + 39, "Luna adds a seven-shot fan at half health")
+	game._damage(luna, 999)
+	await _frames(2)
+	await _check_intro(BeeRun.Level.RIFT)
+	await _frames(150)
+	_check(game.phase == BeeRun.Phase.BOSS and game.bosses.size() == 2, "immediate twin reprise")
+	_check(music.playing, "twins start the theme again")
+	var twin_track := music.get_stream_playback() if music.playing else null
+	for boss in game.bosses:
+		_check(boss.kind == Bug.Kind.TWIN and is_equal_approx(boss.boss_scale, 1.75), "giant twins")
+		_check(not boss.touches(Vector3(0, 0, 2.9), PlayerBee.SHIELD_RADIUS), "gap between claws")
+		_check(boss.touches(boss.position, 0.1), "boss body takes hits")
+	game._damage(game.bosses[0], 999)
+	await _frames(2)
+	_check(game.state == BeeRun.State.PLAYING, "last boss must be defeated")
+	_check(music.playing and music.get_stream_playback() == twin_track, "one theme across both twins")
+	var last := game.bosses[0]
+	last.volleys = 3
+	last.burst_row = 0
+	before = game.shots.get_child_count()
+	game._volley(last)
+	_check(game.shots.get_child_count() == before + 25, "remaining twin adds Luna's ring to its sweep")
+	game._damage(last, 999)
+	await _frames(2)
+	_check(game.state == BeeRun.State.WON and game.bosses.is_empty(), "victory")
+	_check(not music.has_stream_playback(), "victory stops the theme")
 
 
 func _run() -> void:
@@ -69,7 +186,15 @@ func _run() -> void:
 	_check(game.state == BeeRun.State.TITLE and game.elapsed == 0, "title starts safely")
 	_check(not music.has_stream_playback(), "no boss music on the title screen")
 	_button(JOY_BUTTON_A, true)
-	await _frames(57)
+	await _frames(12)
+	_check(game.phase == BeeRun.Phase.INTRO and game.shots.get_child_count() == 0,
+			"intro protects the arena even with fire held")
+	game.set_paused(true)
+	var intro_time := game.phase_time
+	await _frames(5)
+	_check(game.phase_time == intro_time, "pause freezes the level intro")
+	game.set_paused(false)
+	await _frames(int(BeeRun.INTRO_TIME * 60) + 45)
 	_button(JOY_BUTTON_A, false)
 	_check(game.state == BeeRun.State.PLAYING, "gamepad starts play")
 	_check(game.score >= 200, "opening volley hits the large beetle")
@@ -173,57 +298,21 @@ func _run() -> void:
 	Input.action_release("fire")
 	_check(game.lives == 5 and game.score == 0 and player.visible and not paused, "retry")
 
-	game.elapsed = 40
-	await _frames(2)
-	_check(game._warned and game.bosses.is_empty(), "ten-second warning")
-	_check(not music.has_stream_playback(), "warning precedes the music")
-	game.elapsed = 50
-	await _frames(90)
-	_check(game.stage == BeeRun.Stage.GUARD and game.bosses.size() == 1, "first boss")
-	_check(game.shots.get_child_count() >= 27, "boss fires several rows")
-	_check(music.playing, "first boss starts the theme")
-	if music.playing:
-		var playback := music.get_stream_playback()
-		game.set_paused(true)
-		await _frames(2)
-		_check(music.stream_paused, "pause also freezes the soundtrack")
-		game.set_paused(false)
-		await _frames(2)
-		_check(music.playing and music.get_stream_playback() == playback, "resume the same track")
-	game._damage(game.bosses[0], 999)
-	await _frames(2)
-	_check(game.stage == BeeRun.Stage.GUARD, "hold for the 60-second mark")
-	_check(not music.has_stream_playback(), "defeating the boss stops music immediately")
-	game.elapsed = 60
-	await _frames(2)
-	_check(game.stage == BeeRun.Stage.SWARM, "second wave")
-	game.elapsed = 130
-	await _frames(152)
-	_check(game.bosses.size() == 2, "twin Satanbugs")
-	_check(music.playing, "twins start the theme again")
-	var twin_track := music.get_stream_playback() if music.playing else null
-	for boss in game.bosses:
-		_check(not boss.touches(Vector3(0, 0, 2.9), PlayerBee.SHIELD_RADIUS), "gap between claws")
-		_check(boss.touches(boss.position, 0.1), "boss body takes hits")
-	game._damage(game.bosses[0], 999)
-	game.elapsed = 141
-	await _frames(2)
-	_check(game.state == BeeRun.State.PLAYING, "last boss must be defeated")
-	_check(music.playing and music.get_stream_playback() == twin_track, "one theme across both twins")
-	game._damage(game.bosses[0], 999)
-	await _frames(2)
-	_check(game.state == BeeRun.State.WON, "victory")
-	_check(not music.has_stream_playback(), "victory stops the theme")
+	await _check_campaign()
 
 	game.shots.child_entered_tree.connect(_count_shot)
-	await _check_barrage(BeeRun.Stage.GUARD, 66)
-	await _check_barrage(BeeRun.Stage.TWINS, 104)
+	# Keep the four returning encounters above 10x their ad984fd shot counts.
+	await _check_barrage(BeeRun.Level.HIVE, true, 660)
+	await _check_barrage(BeeRun.Level.GROVE, true, 800)
+	await _check_barrage(BeeRun.Level.RIFT, true, 1040)
 	game.lives = 1
 	player.grace = 0
 	game._hit_player()
 	_check(game.state == BeeRun.State.LOST and not music.has_stream_playback(), "loss stops the theme")
-	await _check_barrage(BeeRun.Stage.MEADOW, 20)
-	await _check_barrage(BeeRun.Stage.SWARM, 22)
+	await _check_barrage(BeeRun.Level.MEADOW, false, 200)
+	await _check_barrage(BeeRun.Level.POND, false, 300)
+	await _check_barrage(BeeRun.Level.HIVE, false, 340)
+	await _check_barrage(BeeRun.Level.GROVE, false, 220)
 	_check(not music.has_stream_playback(), "retry and normal waves have no theme")
 	print("Gameplay checks: %d errors" % errors)
 	paused = false

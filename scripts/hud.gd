@@ -90,13 +90,13 @@ func _text(value: String, x: float, y: float, size: int, color: Color, outline :
 	draw_string(_font, point, value, HORIZONTAL_ALIGNMENT_CENTER, 1240, size, color)
 
 
-func _title(value: String, y: float, size: int) -> void:
+func _title(value: String, y: float, size: int, tint := HONEY) -> void:
 	var point := Vector2(0, y)
+	var shadow := Color("c96523") if tint == HONEY else tint.darkened(0.48)
 	for layer in [12, 6, 0]:
 		var pos := point + Vector2(0, layer)
-		var color := HONEY if layer == 0 else Color("c96523")
 		draw_string_outline(_display, pos, value, HORIZONTAL_ALIGNMENT_CENTER, 1280, size, 16, INK)
-		draw_string(_display, pos, value, HORIZONTAL_ALIGNMENT_CENTER, 1280, size, color)
+		draw_string(_display, pos, value, HORIZONTAL_ALIGNMENT_CENTER, 1280, size, tint if layer == 0 else shadow)
 
 
 func _panel(rect: Rect2, color: Color, bevel: float) -> void:
@@ -133,7 +133,10 @@ func _draw() -> void:
 		return
 	_draw_effects()
 	_draw_status()
-	if game.state != BeeRun.State.PLAYING:
+	if game.state == BeeRun.State.PLAYING:
+		if game.phase == BeeRun.Phase.INTRO:
+			_draw_intro()
+	else:
 		draw_rect(Rect2(-1280, -720, 3840, 2160), Color(0.03, 0.065, 0.13, 0.72))
 		var button := "A" if _pad else "SPACE"
 		if game.state == BeeRun.State.PAUSED:
@@ -144,8 +147,32 @@ func _draw() -> void:
 			_title("VICTORY!" if win else "GAME OVER", 283, 87)
 			if win:
 				_text("KRAMER HUGS YOU DEARLY!", 640, 361, 26, CREAM)
+			else:
+				_text("LEVEL %02d   /   %s" % [game.level_index + 1, game.level.name], 640, 361, 24, CREAM)
 			_text("SCORE   %06d" % game.score, 640, 417, 32, HONEY)
 			_prompt("%s TO PLAY AGAIN" % button)
+
+
+func _draw_intro() -> void:
+	var tint: Color = game.level.color
+	var index := game.level_index
+	var count := BeeRun.LEVELS.size()
+	var offset := 40.0 * (1.0 - minf(game.phase_time / 0.25, 1.0)) ** 2
+	var y := 195.0 - offset
+	draw_rect(Rect2(0, 58, 1280, 662), Color("101e2f40"))
+	# Link the five locations like cells in a honeycomb.
+	var x := 640.0 - 32.0 * (count - 1)
+	draw_line(Vector2(x, y), Vector2(1280 - x, y), INK, 6)
+	for i in count:
+		var cell := Rect2(x + i * 64 - 17, y - 15, 34, 30)
+		_panel(cell.grow(5 if i == index else 2), CREAM if i == index else INK, 10)
+		_panel(cell, BeeRun.LEVELS[i].color if i <= index else INK, 8)
+		_text(str(i + 1), cell.get_center().x, y + 6, 16, INK if i <= index else CREAM)
+	var label := "LEVEL %02d" % (index + 1) if index < count - 1 else "FINAL LEVEL"
+	_text(label, 640, 270 - offset, 23, CREAM, 7)
+	_title(game.level.name, 367 - offset, 78, tint)
+	_panel(Rect2(328, 419 - offset, 624, 49), INK, 22)
+	_text(game.level.hint, 640, 451 - offset, 20, CREAM)
 
 
 func _draw_status() -> void:
@@ -162,15 +189,19 @@ func _draw_status() -> void:
 			center + Vector2(-11, -1), center + Vector2(11, -1), center + Vector2(0, 11)
 		]), color)
 	if game.time_to_boss() <= BeeRun.WARNING_TIME:
-		var nameplate := "TWIN SATANBUGS" if game.stage == BeeRun.Stage.SWARM else "SATANBUG"
 		_panel(Rect2(453, 8, 374, 39), Color("9d2039"), 16)
-		_text("%s  IN  %02d" % [nameplate, ceili(game.time_to_boss())], 640, 35, 19, CREAM)
-	elif game.stage == BeeRun.Stage.GUARD and game.bosses.is_empty():
-		_text("WAVE 02  IN  %02d" % ceili(BeeRun.NEXT_WAVE - game.elapsed), 640, 35, 19, HONEY)
+		_text("%s  IN  %02d" % [game.level.boss, ceili(game.time_to_boss())], 640, 35, 19, CREAM)
 	else:
-		var wave := ["WAVE 01", "SATANBUG", "WAVE 02", "TWIN SATANBUGS"]
-		_text(wave[game.stage], 585, 35, 17, HONEY)
-		_text("%02d:%02d" % [floori(game.elapsed / 60.0), int(game.elapsed) % 60], 732, 35, 19, CREAM)
+		var label := "%02d   /   %s" % [game.level_index + 1, game.level.name]
+		if game.phase == BeeRun.Phase.BOSS:
+			label = game.level.boss
+		elif game.phase == BeeRun.Phase.INTRO and game.level_index > 0:
+			var previous: String = BeeRun.LEVELS[game.level_index - 1].boss
+			label = "LEVEL %02d CLEAR" % game.level_index if previous.is_empty() else previous + " DEFEATED"
+		_text(label, 583, 35, 18, game.level.color)
+		_text("%02d:%02d" % [floori(game.elapsed / 60.0), int(game.elapsed) % 60], 775, 35, 19, CREAM)
+	if game.phase == BeeRun.Phase.WAVE:
+		draw_rect(Rect2(0, 55, 1280 * game.phase_time / game.level.duration, 3), game.level.color)
 	var player := game.player
 	_text("STING  ×%d" % player.level, 924, 28, 17, HONEY)
 	var kills := game.streak % PlayerBee.KILLS_PER_LEVEL
@@ -186,8 +217,9 @@ func _draw_status() -> void:
 		draw_rect(rect, Color("44869b") if player.recovering else MINT)
 	for boss in game.bosses:
 		var left := 640.0 + boss.lane * 326.0 - 208.0
+		var tint := MINT if boss.kind == Bug.Kind.LUNA else RED
 		draw_rect(Rect2(left - 3, 50, 422, 14), INK)
-		draw_rect(Rect2(left, 53, 416.0 * boss.hp / Bug.HEALTH[boss.kind], 8), RED)
+		draw_rect(Rect2(left, 53, 416.0 * boss.hp / Bug.HEALTH[boss.kind], 8), tint)
 	if _banner_time > 0:
 		_text(_banner, 640, 134, 28, HONEY, 8)
 

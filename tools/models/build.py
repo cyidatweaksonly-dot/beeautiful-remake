@@ -1,9 +1,10 @@
-"""Run with `python3 tools/models/build.py` to rebuild the six editable GLBs."""
+"""Run with `python3 tools/models/build.py` to rebuild the editable GLBs."""
 
 from pathlib import Path
 
 from bees import player, enemy
 from beetles import beetle, satanbug
+from luna import queen_luna
 
 
 def build():
@@ -16,6 +17,7 @@ def build():
         ("small_beetle", beetle(False)),
         ("large_beetle", beetle(True)),
         ("satanbug", satanbug()),
+        ("queen_luna", queen_luna()),
     ]:
         model.write(output / (filename + ".glb"))
 

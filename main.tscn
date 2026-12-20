@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://arena.tscn" id="1_arena"]
 [ext_resource type="Script" path="res://scripts/run.gd" id="2_run"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
-[ext_resource type="Script" path="res://scripts/meadow.gd" id="4_meadow"]
+[ext_resource type="Script" path="res://scripts/landscape.gd" id="4_landscape"]
 [ext_resource type="Script" path="res://scripts/sounds.gd" id="5_sounds"]
 
 [sub_resource type="Environment" id="sky"]
@@ -33,8 +33,8 @@ rotation_degrees = Vector3(4, 153, 0)
 light_color = Color(0.58, 0.85, 1, 1)
 light_energy = 0.58
 
-[node name="Meadow" type="Node3D" parent="."]
-script = ExtResource("4_meadow")
+[node name="Landscape" type="Node3D" parent="."]
+script = ExtResource("4_landscape")
 
 [node name="Swarm" type="Node3D" parent="."]
 

@@ -2,7 +2,7 @@ class_name Bug
 extends Node3D
 ## A bug's origin is on the playfield. Its art can hover above that point.
 
-enum Kind { SMALL, LARGE, YELLOW, RED, BOSS, TWIN }
+enum Kind { SMALL, LARGE, YELLOW, RED, BOSS, TWIN, LUNA }
 
 const MODELS := [
 	preload("res://models/small_beetle.glb"),
@@ -11,9 +11,10 @@ const MODELS := [
 	preload("res://models/red_bee.glb"),
 	preload("res://models/satanbug.glb"),
 	preload("res://models/final_satanbug.tscn"),
+	preload("res://models/queen_luna.glb"),
 ]
-const HEALTH := [1, 3, 2, 1, 440, 450]
-const POINTS := [100, 200, 300, 300, 300, 300]
+const HEALTH := [1, 3, 2, 1, 440, 450, 575]
+const POINTS := [100, 200, 300, 300, 300, 300, 1000]
 const RADII := [0.40, 0.68, 0.43, 0.44]
 
 var kind: Kind
@@ -21,6 +22,7 @@ var hp: int
 var velocity := Vector3.ZERO
 var lane := 0
 var escort := false
+var weave := 0.0
 var cooldown := 0.0
 var volleys := 0
 var burst_row := 0
@@ -30,6 +32,7 @@ var art: Node3D
 var boss_scale := 1.0
 var _flash := 0.0
 var _base_scale := 1.0
+var _flight_time := 0.0
 
 
 func _init(type: Kind, origin: Vector3, motion := Vector3.ZERO) -> void:
@@ -53,7 +56,7 @@ func _init(type: Kind, origin: Vector3, motion := Vector3.ZERO) -> void:
 
 
 func is_boss() -> bool:
-	return kind == Kind.BOSS or kind == Kind.TWIN
+	return kind in [Kind.BOSS, Kind.TWIN, Kind.LUNA]
 
 
 func is_beetle() -> bool:
@@ -67,6 +70,13 @@ func step(delta: float, target: Vector3) -> void:
 		_flash = maxf(0, _flash - delta)
 		art.scale = Vector3.ONE * _base_scale * (1.0 + _flash * (0.14 if is_boss() else 1.25))
 
+	if kind == Kind.LUNA:
+		# Cruise from bank to bank. Slowing at each turn rewards leading her.
+		position.z = move_toward(position.z, -1.85, 7.0 * delta)
+		if is_equal_approx(position.z, -1.85):
+			_flight_time += delta
+			position.x = 6.35 * sin(_flight_time * 0.73)
+		return
 	if is_boss():
 		var goal := clampf(target.x, -8.4, 8.4)
 		var rest_z := -2.45
@@ -78,7 +88,10 @@ func step(delta: float, target: Vector3) -> void:
 		position.x = move_toward(position.x, goal, 2.75 * delta)
 		return
 
-	if escort and position.z < 3.7:
+	if weave != 0:
+		# In the Grove, the trailing beetle weaves in and out of its partner's lane.
+		velocity.x = weave * velocity.z * 1.3 * sin((position.z + 8.9) * 0.85)
+	elif escort and position.z < 3.7:
 		# Fly between the twins until the red bee clears both sets of claws.
 		position.x = target.x * 0.052
 	elif not is_beetle():
@@ -95,6 +108,8 @@ func step(delta: float, target: Vector3) -> void:
 func can_fire(target: Vector3) -> bool:
 	if cooldown > 0:
 		return false
+	if kind == Kind.LUNA:
+		return _flight_time > 0
 	if is_boss():
 		return position.z >= (0.4 if kind == Kind.TWIN else -2.5)
 	return kind == Kind.YELLOW and position.z > -6.5 and position.z + 3.6 < target.z
@@ -104,6 +119,11 @@ func touches(point: Vector3, margin: float) -> bool:
 	var p := Vector2(point.x - position.x, point.z - position.z)
 	if not is_boss():
 		return p.length_squared() <= (RADII[kind] + margin) ** 2
+	if kind == Kind.LUNA:
+		var center := (p + Vector2(0, 0.66)) / (Vector2(0.95, 1.94) + Vector2.ONE * margin)
+		var wing := Vector2(absf(p.x) - 2.28, p.y + 0.98)
+		wing /= Vector2(1.92, 1.30) + Vector2.ONE * margin
+		return center.length_squared() <= 1.0 or wing.length_squared() <= 1.0
 
 	# Project the high body onto the flight plane. Separate claws leave the
 	# open space under each arm safe, even on the much larger final pair.

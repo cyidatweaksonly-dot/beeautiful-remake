@@ -30,10 +30,14 @@ func _ready() -> void:
 
 
 func respawn(protection: float) -> void:
+	level = 1
+	prepare_level(protection)
+
+
+func prepare_level(protection := 0.0) -> void:
 	position = START
 	visible = true
 	bee.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.42, 0))
-	level = 1
 	charge = MAX_CHARGE
 	grace = protection
 	shielded = false
@@ -80,7 +84,7 @@ func _fire() -> void:
 		var offset := i - (level - 1) * 0.5
 		var sting: Sting = STING_SCENE.instantiate()
 		# The middle sting (or middle pair) carries two bonus points against
-		# Satanbug. A well-aimed volley still matters after a respawn.
+		# bosses. A well-aimed volley still matters after a respawn.
 		if offset == 0:
 			sting.boss_damage += 2
 		elif absf(offset) == 0.5:

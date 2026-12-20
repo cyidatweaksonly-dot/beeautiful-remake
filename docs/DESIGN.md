@@ -50,12 +50,11 @@ an earlier demo.
 The README governs the remake where the two accounts differ:
 
 - **First upgrade:** the [XNA checks][upgrades] use **more than** 20, 80 and
-  125 weighted credits. Seven yellow bees could earn the first upgrade. With
-  20 actual kills required, playtest how often players get it before the
-  40-second warning.
+  125 weighted credits. Seven yellow bees could earn the first upgrade. The
+  remake requires 20 kills regardless of the points awarded.
 - **Full power:** the [XNA volleys][volleys] go from one sting to one stronger
   sting, then two, then four (two straight and two diagonal). The remake
-  promises five. The intermediate thresholds are open for playtesting.
+  delivers five.
 - **Five lives:** the [XNA loop][lives] checks for game over below zero but
   advances boss encounters only above zero. End the run on the fifth death
   to avoid leaving the player stranded at zero.
@@ -75,8 +74,32 @@ the scenery underneath, the bank of the bee on a turn and the shield around it.
 
 ## Current playable build
 
-The [run controller](../scripts/run.gd) uses the XNA encounter times, weighted
-scores and beetle splits described above. The [player](../scripts/player.gd)
+### Campaign progression
+
+The [run controller](../scripts/run.gd) tracks the level and the phase within
+it: introduction, wave or boss fight. The two-second introduction shows the
+route, location and a tip. Between levels, the field clears and Jerry returns
+to the starting position with a full shield. Lives, score, kills on the current
+life and weapon upgrades carry over. Retry starts over in Clover Meadow.
+
+| Level | Wave time | Enemies and progression |
+|---|---:|---|
+| Clover Meadow | 30 s | A guaranteed splitting beetle opens a mixed wave of beetles and yellow bees. |
+| Lily Pond | 32 s | Three beetles cross from one bank while a yellow bee fires from the opposite bank. The banks switch each formation. |
+| Amber Hive | 36 s | Rows of four leave a moving gap across five lanes. Red bees dive ahead of the row. The wave ends with Satanbug (440 HP). |
+| Moonlit Grove | 32 s | A faster swarm with more gunners and weaving beetles leads into Queen Luna (575 HP). |
+| Cinder Rift | — | The two giant Satanbugs (450 HP each) enter together after the introduction. Defeat both to win. |
+
+The HUD clock counts combat time. Each wave has its own timer, so every run
+includes 98 seconds of waves before Satanbug and a full 32 seconds of swarm
+after his defeat. The last ten seconds of the Hive and Grove waves show a
+boss countdown. Boss fights have no time limit. The [scenery](../scripts/landscape.gd)
+uses a separate random seed for each location so changes to the flower beds,
+lily pads, combs, mushrooms or lava rocks leave enemy spawns unchanged.
+
+### Combat
+
+The [player](../scripts/player.gd)
 stays in a fixed 16:9 arena and fires up-screen while banking into turns.
 The shield stores four seconds of charge. A full refill takes 16 seconds.
 Running it empty locks it until the refill finishes. Respawn protection lasts
@@ -84,7 +107,7 @@ four seconds and does not consume charge.
 
 One sting is added at **20, 40, 60 and 80** kills on one life. The outer shots
 fan out from level three. The center sting, or the center pair together,
-deals two extra points of damage to Satanbug. A direct volley therefore deals
+deals two extra points of damage to bosses. A direct volley therefore deals
 3 to 7 damage as the weapon levels up. This keeps a respawned player in the
 fight while giving the boss time to fire all three patterns at full power.
 
@@ -93,8 +116,18 @@ use small circular hit areas; each Satanbug has an oval body and two separate
 claws. Satanbug fires six sweeping rows from his mouth, then six rows from
 each claw. A claw locks its aim at the start of the burst. The twins stagger
 their attacks and stay in separate lanes so the player can fly through the
-middle. The [gameplay test](../tests/gameplay.gd) compares 20 seconds of
-enemy fire in each stage with the same scenario in `ad984fd`.
+middle.
+
+[Queen Luna](../tools/models/luna.py) flies across the grove, slowing down
+at the edges. Her body and both wings can take hits. Each wing fires a
+16-shot ring every 0.68 seconds. The gaps shift in opposite directions on
+successive volleys. At half health she adds a seven-shot fan every other
+volley. In the reprise, the surviving Satanbug fires a ring at the start of
+each mouth sweep.
+
+All hostile shots use the same 0.85 speed multiplier. The [gameplay checks](../tests/gameplay.gd)
+sample 20 seconds of fire in all four waves and three fights, and exercise
+level transitions, the two boss attack changes, music and victory.
 
 The [finale preview](../finale_preview.tscn) uses the game camera and player.
 Each [final Satanbug](../models/final_satanbug.tscn) scales the original model
@@ -117,8 +150,9 @@ twins with the basic weapon.
 
 ## Audio / boss theme
 
-The [Satanbug theme](../README.md#satanbug-soundtrack) plays in both
-encounters. A single music player follows the game pause state, independently
+The [Satanbug theme](../README.md#satanbug-soundtrack) plays in Amber Hive
+and Cinder Rift during the Satanbug fights. Queen Luna uses synthesized
+sounds. A single music player follows the game pause state, independently
 of the menu and result sounds. Builds that omit the track use sound effects
 alone. Confirm redistribution rights before including the track in a release.
 

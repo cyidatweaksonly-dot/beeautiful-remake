@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://models/small_beetle.glb" id="5_small"]
 [ext_resource type="PackedScene" path="res://models/large_beetle.glb" id="6_large"]
 [ext_resource type="PackedScene" path="res://models/satanbug.glb" id="7_boss"]
+[ext_resource type="PackedScene" path="res://models/queen_luna.glb" id="8_luna"]
 
 [sub_resource type="Environment" id="studio"]
 background_mode = 1
@@ -111,9 +112,13 @@ rotation_degrees = Vector3(0, -12, 0)
 scale = Vector3(1.5, 1.5, 1.5)
 
 [node name="Satanbug" parent="Models" instance=ExtResource("7_boss")]
-position = Vector3(5.62, 0, -0.59)
+position = Vector3(5.59, 0, -2.73)
 rotation_degrees = Vector3(0, -9, 0)
-scale = Vector3(0.94, 0.94, 0.94)
+scale = Vector3(0.68, 0.68, 0.68)
+
+[node name="Queen Luna" parent="Models" instance=ExtResource("8_luna")]
+position = Vector3(5.59, 0, 2.41)
+scale = Vector3(0.64, 0.64, 0.64)
 
 [node name="Hint" type="Label" parent="."]
 anchors_preset = 12
