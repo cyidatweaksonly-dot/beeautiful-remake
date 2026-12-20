@@ -77,7 +77,7 @@ the scenery underneath, the bank of the bee on a turn and the shield around it.
 ### Campaign progression
 
 The [run controller](../scripts/run.gd) tracks the level and the phase within
-it: introduction, wave or boss fight. The three-second introduction shows the
+it: introduction, wave, boss fight or boss defeat. The three-second introduction shows the
 route, location and a tip. Between levels, the field clears and Jerry returns
 to the starting position with a full shield. Lives, score, kills on the current
 life and weapon upgrades carry over. Retry starts over in Clover Meadow.
@@ -93,7 +93,12 @@ life and weapon upgrades carry over. Retry starts over in Clover Meadow.
 The HUD clock counts combat time. Satanbug arrives at 3:16. The Grove has
 its own timer, so you always get the full 64 seconds of swarm after his
 defeat. The last ten seconds of the Hive and Grove waves show a
-boss countdown. Boss fights have no time limit. The [scenery](../scripts/landscape.gd)
+boss countdown. Boss fights have no time limit. Each boss shows its remaining
+HP and spins into a burst of sparks at zero. The surviving twin keeps fighting.
+When the last boss falls, the field clears and the combat clock stops for the
+1.1-second defeat animation before the next intro or victory.
+
+The [scenery](../scripts/landscape.gd)
 uses a separate random seed for each location so changes to the flower beds,
 lily pads, combs, mushrooms or lava rocks leave enemy spawns unchanged.
 

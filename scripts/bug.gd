@@ -137,3 +137,16 @@ func touches(point: Vector3, margin: float) -> bool:
 func hurt(amount: int) -> void:
 	hp -= amount
 	_flash = 0.085
+
+
+func play_defeat(effects: Node3D) -> Vector3:
+	# Only the model survives the killing blow. Spin the twins around their
+	# raised bodies, not the origin of the wrapper at ground level.
+	var model: Node3D = art.get_node("Model") if kind == Kind.TWIN else art
+	model.reparent(effects)
+	var tween := model.create_tween()
+	tween.tween_property(model, "scale", model.scale * 1.12, 0.1)
+	tween.tween_property(model, "scale", Vector3.ONE * 0.01, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(model, "rotation:y", -TAU if lane > 0 else TAU, 0.5).as_relative()
+	tween.tween_callback(model.queue_free)
+	return model.global_position

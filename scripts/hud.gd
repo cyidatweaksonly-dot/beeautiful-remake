@@ -99,15 +99,16 @@ func announce(message: String) -> void:
 	_banner_time = 1.45
 
 
-func burst(world: Vector3, points: int) -> void:
+func burst(world: Vector3, points: int, boss := false) -> void:
 	var center := to_local(camera.unproject_position(world))
-	if points > 0:
+	if points > 0 and not boss:
 		for effect in _effects:
-			if effect.points > 0 and effect.age < 0.24 and center.distance_to(effect.pos) < 64:
+			if effect.points > 0 and not effect.boss and effect.age < 0.24 and center.distance_to(effect.pos) < 64:
 				effect.points += points
 				effect.age = 0.0
 				return
-	_effects.append({ "pos": center, "points": points, "age": 0.0 })
+	var duration := BeeRun.DEFEAT_TIME if boss else (0.18 if points == 0 else 0.58)
+	_effects.append({ "pos": center, "points": points, "age": 0.0, "duration": duration, "boss": boss })
 
 
 func _process(delta: float) -> void:
@@ -115,7 +116,7 @@ func _process(delta: float) -> void:
 		_banner_time -= delta
 		for i in range(_effects.size() - 1, -1, -1):
 			_effects[i].age += delta
-			if _effects[i].age > (0.18 if _effects[i].points == 0 else 0.58):
+			if _effects[i].age >= _effects[i].duration:
 				_effects.remove_at(i)
 	queue_redraw()
 
@@ -285,18 +286,23 @@ func _draw_status() -> void:
 		rect.size.x *= clampf(charge * 10 - i, 0, 1)
 		draw_rect(rect, Color("44869b") if player.recovering else MINT)
 	for boss in game.bosses:
-		var left := 640.0 + boss.lane * 326.0 - 208.0
+		var center := 640.0 + boss.lane * 326.0
+		var max_hp: int = Bug.HEALTH[boss.kind]
 		var tint := MINT if boss.kind == Bug.Kind.LUNA else RED
-		draw_rect(Rect2(left - 3, 50, 422, 14), INK)
-		draw_rect(Rect2(left, 53, 416.0 * boss.hp / Bug.HEALTH[boss.kind], 8), tint)
+		draw_rect(Rect2(center - 211, 53, 422, 26), INK)
+		draw_rect(Rect2(center - 208, 56, 416.0 * boss.hp / max_hp, 20), tint)
+		_text("%d / %d HP" % [boss.hp, max_hp], center, 72, 15, CREAM, 4)
 	if _banner_time > 0:
 		_text(_banner, 640, 134, 28, HONEY, 8)
 
 
 func _draw_effects() -> void:
 	for effect in _effects:
-		var t: float = effect.age / (0.18 if effect.points == 0 else 0.58)
+		var t: float = effect.age / effect.duration
 		var p: Vector2 = effect.pos
+		if effect.boss:
+			_draw_boss_burst(p, t, effect.points)
+			continue
 		var tint := HONEY if effect.points > 0 else (RED if effect.points < 0 else CREAM)
 		var radius := 16.0 if effect.points == 0 else 57.0
 		tint.a = 1.0 - t
@@ -305,3 +311,17 @@ func _draw_effects() -> void:
 			draw_line(p + dir * radius * t, p + dir * radius * (t + 0.26), tint, 3, true)
 		if effect.points > 0:
 			_text("+%d" % effect.points, p.x, p.y - t * 48, 19, HONEY, 5)
+
+
+func _draw_boss_burst(p: Vector2, t: float, points: int) -> void:
+	# Sparks fly off as the model spins; the ring expands as it collapses.
+	for i in 16:
+		var dir := Vector2.RIGHT.rotated(i * TAU / 16 + 0.35 * t)
+		var reach := 162.0 if i % 2 else 108.0
+		var spark := HONEY if i % 2 else CREAM
+		spark.a = 1.0 - t
+		draw_line(p + dir * reach * t, p + dir * reach * (t + 0.19), spark, 5, true)
+	if t >= 0.45:
+		var blast := (t - 0.45) / 0.55
+		draw_arc(p, 12 + 125 * blast, 0, TAU, 64, Color(HONEY, 1 - blast), 9, true)
+		_text("+%d" % points, p.x, p.y + 15 - 42 * blast, 32, HONEY, 7)

@@ -38,6 +38,8 @@ script = ExtResource("4_landscape")
 
 [node name="Swarm" type="Node3D" parent="."]
 
+[node name="Defeated" type="Node3D" parent="."]
+
 [node name="Sounds" type="Node" parent="."]
 process_mode = 3
 script = ExtResource("5_sounds")

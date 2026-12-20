@@ -3,7 +3,7 @@ extends Node
 ## Each level gets its own wave clock. Bosses advance the run on defeat.
 
 enum State { TITLE, PLAYING, PAUSED, LOST, WON }
-enum Phase { INTRO, WAVE, BOSS }
+enum Phase { INTRO, WAVE, BOSS, CLEAR }
 enum Level { MEADOW, POND, HIVE, GROVE, RIFT }
 
 const LEVELS := [
@@ -23,6 +23,7 @@ const LIVES := 5
 const DEBUG_LIVES := 99
 const DEBUG_CODE := [KEY_B, KEY_U, KEY_Z, KEY_Z]
 const INTRO_TIME := 3.0
+const DEFEAT_TIME := 1.1
 const WARNING_TIME := 10.0
 const BURST_ROWS := 6
 const ENEMY_SHOT_SPEED_SCALE := 0.85
@@ -37,6 +38,7 @@ const LUNA_THEME := "res://audio/queen_luna.ogg"
 
 @onready var player: PlayerBee = $"../Player"
 @onready var swarm: Node3D = $"../Swarm"
+@onready var defeated: Node3D = $"../Defeated"
 @onready var shots: Node3D = $"../Shots"
 @onready var hud = $"../HUD"
 @onready var landscape = $"../Landscape"
@@ -158,6 +160,8 @@ func start() -> void:
 
 func _open_level(index: int) -> void:
 	_clear_field()
+	for model in defeated.get_children():
+		model.queue_free()
 	hud.clear()
 	level_index = index
 	phase = Phase.INTRO
@@ -214,8 +218,11 @@ func _start_boss() -> void:
 
 
 func _complete_level() -> void:
+	if not bosses.is_empty():
+		return
 	if level_index + 1 == LEVELS.size():
 		_clear_field()
+		hud.clear()
 		_finish(State.WON)
 	else:
 		_open_level(level_index + 1)
@@ -244,6 +251,10 @@ func _physics_process(delta: float) -> void:
 	if phase == Phase.INTRO:
 		if phase_time >= INTRO_TIME:
 			_launch()
+		return
+	if phase == Phase.CLEAR:
+		if phase_time >= DEFEAT_TIME:
+			_complete_level()
 		return
 	elapsed += delta
 	if phase == Phase.WAVE:
@@ -468,8 +479,6 @@ func _damage(bug: Bug, amount: int) -> void:
 	var points: int = Bug.POINTS[bug.kind]
 	score += points
 	streak += 1
-	hud.burst(bug.position, points)
-	sounds.play(&"pop")
 	if bug.kind == Bug.Kind.LARGE:
 		var pieces := rng.randi_range(2, 5)
 		for i in pieces:
@@ -482,11 +491,27 @@ func _damage(bug: Bug, amount: int) -> void:
 		hud.announce("STING UP   ×%d" % player.level)
 		sounds.play(&"upgrade")
 	if bug.is_boss():
-		bosses.erase(bug)
-		if bosses.is_empty():
-			_complete_level()
-		else:
-			hud.announce("LAST SATANBUG")
+		_defeat_boss(bug, points)
+	else:
+		hud.burst(bug.position, points)
+		sounds.play(&"pop")
+
+
+func _defeat_boss(bug: Bug, points: int) -> void:
+	bosses.erase(bug)
+	var center := bug.play_defeat(defeated)
+	hud.burst(center, points, true)
+	sounds.play(&"defeat")
+	if not bosses.is_empty():
+		hud.announce("SATANBUG DEFEATED   •   ONE LEFT")
+		return
+
+	# Let the killing blow play out on this battlefield, free of hazards.
+	phase = Phase.CLEAR
+	phase_time = 0
+	player.set_physics_process(false)
+	_clear_field()
+	hud.announce("BOTH SATANBUGS DEFEATED" if bug.kind == Bug.Kind.TWIN else level.boss + " DEFEATED")
 
 
 func _hit_player() -> void:
