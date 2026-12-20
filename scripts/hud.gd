@@ -156,6 +156,11 @@ func _menu_button(rect: Rect2, label: String, shortcut: String, border := MINT) 
 
 
 func _prompt(value: String) -> void:
+	if game.debug_lives:
+		var status := "NEXT RUN: %d LIVES" % BeeRun.DEBUG_LIVES
+		if game.state == BeeRun.State.PAUSED:
+			status = "LIVES ×%d" % game.lives
+		_text("DEBUG   •   " + status, 640, 453, 18, MINT, 5)
 	_panel(BUTTON.grow(6), INK, 26)
 	_panel(BUTTON, Color("ffe283") if BUTTON.has_point(get_local_mouse_position()) else HONEY, 23)
 	_text(value, 640, 523, 23, INK)
@@ -231,19 +236,27 @@ func _draw_intro() -> void:
 	_text(game.level.hint, 640, 451 - offset, 20, CREAM)
 
 
+func _heart(x: float, full: bool) -> void:
+	var center := Vector2(x, 28)
+	var color := RED if full else Color("3c4b60")
+	draw_circle(center + Vector2(-5, -4), 6.5, color, true, -1, true)
+	draw_circle(center + Vector2(5, -4), 6.5, color, true, -1, true)
+	draw_colored_polygon(PackedVector2Array([
+		center + Vector2(-11, -1), center + Vector2(11, -1), center + Vector2(0, 11)
+	]), color)
+
+
 func _draw_status() -> void:
 	draw_rect(Rect2(0, 0, 1280, 56), Color("101e2ff2"))
 	draw_rect(Rect2(0, 56, 1280, 2), Color("ffffff38"))
 	_text("SCORE", 58, 34, 15, HONEY)
 	_text("%06d" % game.score, 166, 38, 26, CREAM)
-	for i in BeeRun.LIVES:
-		var center := Vector2(268 + 31 * i, 28)
-		var color := RED if i < game.lives else Color("3c4b60")
-		draw_circle(center + Vector2(-5, -4), 6.5, color, true, -1, true)
-		draw_circle(center + Vector2(5, -4), 6.5, color, true, -1, true)
-		draw_colored_polygon(PackedVector2Array([
-			center + Vector2(-11, -1), center + Vector2(11, -1), center + Vector2(0, 11)
-		]), color)
+	if game.debug_lives:
+		_heart(296, game.lives > 0)
+		_text("×%d" % game.lives, 350, 38, 26, CREAM)
+	else:
+		for i in BeeRun.LIVES:
+			_heart(268 + 31 * i, i < game.lives)
 	if game.time_to_boss() <= BeeRun.WARNING_TIME:
 		_panel(Rect2(453, 8, 374, 39), Color("9d2039"), 16)
 		_text("%s  IN  %02d" % [game.level.boss, ceili(game.time_to_boss())], 640, 35, 19, CREAM)

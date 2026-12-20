@@ -20,6 +20,8 @@ const LEVELS := [
 ]
 
 const LIVES := 5
+const DEBUG_LIVES := 99
+const DEBUG_CODE := [KEY_B, KEY_U, KEY_Z, KEY_Z]
 const INTRO_TIME := 3.0
 const WARNING_TIME := 10.0
 const BURST_ROWS := 6
@@ -43,10 +45,12 @@ var level: Dictionary:
 		return LEVELS[level_index]
 var score := 0
 var lives := LIVES
+var debug_lives := false
 var streak := 0
 var elapsed := 0.0
 var bosses: Array[Bug] = []
 var rng := RandomNumberGenerator.new()
+var _debug_step := 0
 var _next_spawn := 0.0
 var _waves_without_gunner := 0
 var _formation := 0
@@ -69,11 +73,34 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == State.PLAYING:
-		set_paused(true)
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_debug_step = 0
+		if state == State.PLAYING:
+			set_paused(true)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	# Count releases: a quick second tap can be flagged as key repeat on X11.
+	if state == State.PLAYING or event.is_pressed():
+		return
+	var key := event as InputEventKey
+	if key.keycode == KEY_SHIFT or key.get_modifiers_mask() != KEY_MASK_SHIFT:
+		_debug_step = 0
+		return
+	if key.keycode != DEBUG_CODE[_debug_step]:
+		_debug_step = 1 if key.keycode == DEBUG_CODE[0] else 0
+		return
+	_debug_step += 1
+	if _debug_step == DEBUG_CODE.size():
+		_debug_step = 0
+		debug_lives = not debug_lives
+		# Leave completed runs intact. A paused run can use the extra lives immediately.
+		if state in [State.TITLE, State.PAUSED]:
+			lives = DEBUG_LIVES if debug_lives else mini(lives, LIVES)
 
 
 func set_paused(value: bool) -> void:
+	_debug_step = 0
 	state = State.PAUSED if value else State.PLAYING
 	get_tree().paused = value
 
@@ -88,7 +115,7 @@ func _clear_field() -> void:
 
 func start() -> void:
 	set_paused(false)
-	lives = LIVES
+	lives = DEBUG_LIVES if debug_lives else LIVES
 	score = 0
 	streak = 0
 	elapsed = 0

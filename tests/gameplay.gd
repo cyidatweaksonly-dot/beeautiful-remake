@@ -1,6 +1,8 @@
 extends SceneTree
 ## After importing: godot --headless --fixed-fps 60 --script res://tests/gameplay.gd
 
+const BUZZ := [KEY_B, KEY_U, KEY_Z, KEY_Z]
+
 var game: BeeRun
 var errors := 0
 var enemy_shots := 0
@@ -27,6 +29,46 @@ func _button(button: JoyButton, down: bool) -> void:
 	event.button_index = button
 	event.pressed = down
 	Input.parse_input_event(event)
+
+
+func _type_keys(keys: Array, shift := true, echo_last := false) -> void:
+	for i in keys.size():
+		for down in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = keys[i]
+			event.physical_keycode = keys[i]
+			event.shift_pressed = shift
+			event.pressed = down
+			event.echo = down and echo_last and i == keys.size() - 1
+			Input.parse_input_event(event)
+	await _frames(2)
+
+
+func _check_debug_lives() -> void:
+	game._launch()
+	await _type_keys(BUZZ)
+	_check(not game.debug_lives and game.lives == 5, "ignore debug code in flight")
+	game.set_paused(true)
+	game.lives = 2
+	game.score = 3450
+	# X11 can flag the second Z as a repeat even after a release.
+	await _type_keys(BUZZ, true, true)
+	_check(paused and game.lives == 99 and game.score == 3450, "grant lives without restarting")
+	game.set_paused(false)
+	game._hit_player()
+	game._complete_level()
+	_check(game.lives == 98 and game.player.grace > 0, "lose one debug life and carry the rest forward")
+	game.set_paused(true)
+	await _click_button(game.hud._menu_buttons().restart)
+	_check(game.lives == 99 and game.score == 0, "restart with debug lives")
+	game._launch()
+	game.lives = 1
+	game._hit_player()
+	await _type_keys(BUZZ)
+	_check(not game.debug_lives and game.state == BeeRun.State.LOST and game.lives == 0,
+			"disable debug lives on results without reviving the player")
+	game.start()
+	_check(game.lives == 5, "retry with normal lives")
 
 
 func _click_button(rect: Rect2) -> void:
@@ -267,6 +309,16 @@ func _run() -> void:
 	_check(game.state == BeeRun.State.TITLE and game.elapsed == 0, "title starts safely")
 	_check(not music.has_stream_playback(), "no boss music on the title screen")
 	await _check_fullscreen_shortcuts()
+	await _type_keys(BUZZ, false)
+	_check(not game.debug_lives and game.lives == 5, "debug code needs Shift")
+	await _type_keys([KEY_B, KEY_U, KEY_V, KEY_Z, KEY_Z])
+	_check(not game.debug_lives, "wrong key cancels debug code")
+	await _type_keys([KEY_B, KEY_U, KEY_SHIFT, KEY_Z, KEY_Z])
+	_check(not game.debug_lives, "releasing Shift cancels debug code")
+	await _type_keys(BUZZ)
+	_check(game.debug_lives and game.lives == 99 and game.state == BeeRun.State.TITLE, "title debug code")
+	await _type_keys(BUZZ)
+	_check(not game.debug_lives and game.lives == 5, "repeat code to turn off debug lives")
 	_button(JOY_BUTTON_A, true)
 	await _frames(12)
 	_check(game.phase == BeeRun.Phase.INTRO and game.shots.get_child_count() == 0,
@@ -382,6 +434,7 @@ func _run() -> void:
 
 	await _check_campaign()
 	await _check_restart()
+	await _check_debug_lives()
 
 	game.shots.child_entered_tree.connect(_count_shot)
 	# Keep the four returning encounters above 10x their ad984fd shot counts.
