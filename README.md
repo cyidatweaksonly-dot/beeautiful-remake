@@ -141,3 +141,7 @@ Original: 2015, C# / XNA Game Studio, CSC427. The original used music from
 *Touhou 6 — Embodiment of Scarlet Devil*. The remake synthesizes its
 [sound effects](scripts/sounds.gd) at startup. Only include music cleared for
 redistribution in public builds.
+
+## License
+
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
